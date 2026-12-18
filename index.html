@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Narayan Library — Books Archive</title>
+<meta name="claude:search" content="A full website for a technology library with an interactive 3D bookshelf, category cards, a searchable book grid, learning paths, about and contact sections, in dark colourful and light themes. Browse programming books such as Java, React, Docker and Spring Boot by scrolling, dragging or arrow keys, then open one to see its details. Light lavender design with spine-view books, a year timeline and Devanagari watermarks. Similar to a book carousel or archive gallery.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Noto+Sans+Devanagari:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#e9e5f0;
+    --bg2:#f4f2f8;
+    --blue:#4a55b5;
+    --ink:#23232f;
+    --mute:#8a88a0;
+    --ghost:#c9c6d6;
+    --line:#b9b6c8;
+    --text:#3a3a4a;
+    --grad:linear-gradient(90deg,#4a55b5,#4a55b5);
+  }
+  body.dark{
+    --bg:#090912;--bg2:#1b1040;--blue:#8b9dff;--ink:#f3f1ff;--mute:#a4a1cc;--ghost:#2a2358;
+    --line:#4a4580;--text:#d9d6f5;
+    --grad:linear-gradient(90deg,#ff7ab8,#ffb36b,#7cf0c9,#7aa2ff);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,sans-serif;cursor:none}
+  a,button,input{cursor:none;font:inherit;color:inherit;background:none;border:0;text-decoration:none}
+  body{background:radial-gradient(120% 90% at 50% 45%,var(--bg2) 0%,var(--bg) 70%);transition:background .5s,color .5s}
+
+  /* top bar */
+  header{position:fixed;inset:0 0 auto 0;display:flex;justify-content:space-between;align-items:center;padding:22px 36px;z-index:20;font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:500}
+  header .brand{display:flex;gap:14px;align-items:center}
+  header .brand i{width:34px;height:1px;background:var(--mute);display:block}
+  header .brand span{color:var(--mute)}
+  header nav{display:flex;gap:34px;align-items:center}
+  header nav a{opacity:.75;transition:opacity .3s}
+  header nav a:hover{opacity:1;color:var(--blue)}
+
+  /* ghost watermark */
+  .ghost{position:fixed;top:50%;font-family:'Noto Sans Devanagari',sans-serif;font-weight:800;color:var(--ghost);opacity:.7;line-height:1;pointer-events:none;user-select:none;transform:translateY(-58%);font-size:clamp(40px,6vw,96px);line-height:1.02;text-align:center;letter-spacing:0;transition:transform .9s cubic-bezier(.2,.8,.2,1),opacity .6s}
+  .ghost.l{left:2.5vw}
+  .ghost.r{right:2.5vw}
+
+  /* shelf */
+  #shelf{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;perspective:1800px;transition:opacity .6s,transform .8s cubic-bezier(.2,.8,.2,1)}
+  #stage{position:relative;width:0;height:0;transform-style:preserve-3d;margin-top:-70px}
+  .book{position:absolute;left:0;top:0;transform-style:preserve-3d;will-change:transform;cursor:none}
+  .book .face{position:absolute;inset:0;border-radius:3px;overflow:hidden;box-shadow:0 18px 30px -12px rgba(30,25,60,.45),0 2px 4px rgba(0,0,0,.2)}
+  .book .cover svg,.book .spine svg{width:100%;height:100%;display:block}
+  .book .spine{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:14px 0 12px}
+  .book .spine .t{writing-mode:vertical-rl;font-family:'Libre Baskerville',serif;font-weight:700;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;margin:12px 0;text-align:left;display:flex;align-items:center}
+  .book .spine .a{font-size:6px;letter-spacing:.2em;text-transform:uppercase;opacity:.75;writing-mode:horizontal-tb}
+  .book .spine .logo{border:1px solid currentColor;font-size:7px;font-weight:800;padding:1px 3px;letter-spacing:.06em;font-family:'Inter';opacity:.9}
+  .book .spine .m{width:70%;height:34px;opacity:.9}
+
+  /* caption */
+  #caption{position:fixed;left:0;right:0;bottom:15vh;text-align:center;z-index:10;transition:opacity .5s,transform .8s cubic-bezier(.2,.8,.2,1)}
+  #caption .row{display:flex;align-items:center;justify-content:center;gap:clamp(24px,8vw,120px)}
+  #caption h2{font-weight:600;font-size:clamp(26px,3.2vw,44px);letter-spacing:-.03em;color:var(--blue);min-width:12ch;line-height:1.1;transition:opacity .25s,transform .25s}
+  #caption h2.swap{opacity:0;transform:translateY(8px)}
+  #caption .sub{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);margin-top:12px;font-weight:500}
+  #caption .sub b{display:block;width:16px;height:1px;background:var(--mute);margin:10px auto}
+  .arrow{font-size:22px;color:var(--mute);padding:10px 14px;transition:color .3s,transform .3s}
+  .arrow:hover{color:var(--blue)}
+  .arrow.p:hover{transform:translateX(-5px)}
+  .arrow.n:hover{transform:translateX(5px)}
+
+  /* timeline */
+  #timeline{position:fixed;left:5vw;right:5vw;bottom:7.5vh;height:34px;z-index:10}
+  #timeline .line{position:absolute;left:0;right:0;top:6px;height:1px;background:var(--line)}
+  #timeline .tick{position:absolute;top:6px;width:1px;height:6px;background:var(--line)}
+  #timeline .tick span{position:absolute;top:10px;left:50%;transform:translateX(-50%);font-size:8px;color:var(--mute);letter-spacing:.1em}
+  #timeline .dot{position:absolute;top:3px;width:7px;height:7px;border-radius:50%;background:var(--ink);transform:translateX(-50%);transition:left .6s cubic-bezier(.2,.8,.2,1)}
+  #timeline .hit{position:absolute;top:-10px;height:30px;width:16px;transform:translateX(-50%)}
+  
+
+  /* detail */
+  #detail{position:fixed;inset:0;z-index:15;display:flex;align-items:center;justify-content:space-between;padding:0 8vw;pointer-events:none;opacity:0;transition:opacity .5s}
+  #detail.on{opacity:1;pointer-events:auto}
+  #detail .info{max-width:480px;transform:translateX(-30px);transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+  #detail.on .info{transform:none}
+  #detail .eyebrow{font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);margin-bottom:18px}
+  #detail h1{font-weight:700;font-size:clamp(44px,6.4vw,92px);line-height:.95;letter-spacing:-.04em;color:var(--blue)}
+  #detail .meta{margin:22px 0 14px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+  #detail p{font-family:'Libre Baskerville',serif;font-size:14.5px;line-height:1.75;color:var(--text)}
+  #detail .by{font-style:italic;font-size:12.5px;color:var(--mute);margin-top:18px;font-family:'Libre Baskerville',serif}
+  #detail .tags{display:flex;gap:8px;margin-top:26px;flex-wrap:wrap}
+  #detail .tags span{font-size:9px;letter-spacing:.14em;text-transform:uppercase;border:1px solid var(--line);padding:6px 11px;border-radius:99px;color:var(--ink)}
+  #detail .tags span.ok{border-color:var(--blue);color:var(--blue)}
+  #detail .big{width:clamp(200px,24vw,340px);aspect-ratio:250/360;transform:translateX(40px) rotateY(-14deg);transition:transform 1s cubic-bezier(.2,.8,.2,1);box-shadow:0 40px 60px -25px rgba(30,25,60,.55);border-radius:4px;overflow:hidden}
+  #detail.on .big{transform:none}
+  #detail .big svg{width:100%;height:100%;display:block}
+  #back{position:absolute;top:64px;left:8vw;font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:500}
+  #back:hover{color:var(--blue)}
+  body.detail #shelf,body.detail #caption,body.detail #timeline,body.detail .ghost{opacity:0;pointer-events:none}
+  body.detail #shelf{transform:scale(.92)}
+  body.detail .ghost.l{transform:translate(-40px,-58%)}
+  body.detail .ghost.r{transform:translate(40px,-58%)}
+
+
+  /* dark + colourful */
+  .blobs{position:fixed;inset:0;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .8s}
+  body.dark .blobs{opacity:1}
+  .blobs i{position:absolute;width:46vw;height:46vw;border-radius:50%;filter:blur(90px);opacity:.55;animation:drift 18s ease-in-out infinite alternate}
+  .blobs i:nth-child(1){background:#ff3d8b;left:-10vw;top:-12vw}
+  .blobs i:nth-child(2){background:#3d7bff;right:-12vw;top:10vh;animation-delay:-6s}
+  .blobs i:nth-child(3){background:#19d3a2;left:25vw;bottom:-22vw;animation-delay:-11s;opacity:.4}
+  @keyframes drift{to{transform:translate(6vw,4vw) scale(1.15)}}
+  body.dark .ghost{opacity:1;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:saturate(.9);opacity:.28}
+  body.dark #caption h2,body.dark #detail h1{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+  body.dark .book .face{box-shadow:0 22px 40px -14px var(--glow,#000),0 0 0 1px rgba(255,255,255,.08)}
+  body.dark #detail .big{box-shadow:0 40px 80px -20px var(--glow,#000)}
+  body.dark #timeline .dot{background:#7cf0c9;box-shadow:0 0 14px #7cf0c9}
+  body.dark #cur{border-color:#fff}body.dark #cur::after{background:#fff}
+  body.dark #cur.big{background:#ff5fa2;border-color:#ff5fa2}
+  body.dark header .brand strong{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  
+  /* ===== full website layout ===== */
+  html{scroll-behavior:smooth;height:auto;overflow-x:hidden;overflow-y:auto}
+  body{height:auto;overflow:visible}
+  html:has(body.detail){overflow:hidden}
+  header{z-index:30;transition:background .3s,backdrop-filter .3s,padding .3s}
+  header.sc{background:var(--hbg);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:14px 36px}
+  header nav a{cursor:none}
+  #home{position:relative;height:100vh;min-height:660px;overflow:hidden}
+  #home .ghost,#home #shelf,#home #caption,#home #timeline,#home .hfoot{position:absolute}
+  .hfoot{left:36px;right:36px;bottom:22px;display:flex;justify-content:space-between;font-size:8px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);z-index:10}
+  .hfoot a:hover{color:var(--blue)}
+  .hint{animation:bob 1.8s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(4px)}}
+  #detail{z-index:25;background:radial-gradient(120% 90% at 50% 45%,var(--bg2),var(--bg) 70%)}
+  :root{--card:rgba(255,255,255,.55);--cardb:rgba(60,50,120,.14);--hbg:rgba(233,229,240,.72)}
+  body.dark{--card:rgba(255,255,255,.06);--cardb:rgba(255,255,255,.12);--hbg:rgba(9,9,18,.6)}
+  main{position:relative;z-index:2}
+  section.s{position:relative;padding:110px 8vw}
+  .eyebrow2{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);font-weight:500}
+  h2.sec{font-size:clamp(32px,4.6vw,66px);font-weight:700;letter-spacing:-.04em;line-height:1;margin:14px 0 40px;color:var(--ink)}
+  h2.sec em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+  body:not(.dark) h2.sec em{background:none;color:var(--blue);-webkit-text-fill-color:var(--blue)}
+  .rv{opacity:0;transform:translateY(34px);transition:opacity .8s,transform .9s cubic-bezier(.2,.8,.2,1)}
+  .rv.in{opacity:1;transform:none}
+  /* stats */
+  #stats{padding-top:70px;padding-bottom:40px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+  .stat{background:var(--card);border:1px solid var(--cardb);border-radius:22px;padding:28px 26px;backdrop-filter:blur(8px)}
+  .stat b{display:block;font-size:clamp(40px,5vw,72px);font-weight:700;letter-spacing:-.04em;line-height:1;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+  body:not(.dark) .stat b{background:none;color:var(--blue);-webkit-text-fill-color:var(--blue)}
+  .stat span{display:block;margin-top:10px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+  /* categories */
+  .catgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+  .cat{position:relative;overflow:hidden;border-radius:24px;padding:26px;min-height:190px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;text-align:left;transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .5s}
+  .cat::after{content:"";position:absolute;right:-40px;top:-40px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.18)}
+  .cat:hover{transform:translateY(-8px) rotate(-.6deg);box-shadow:0 30px 50px -22px var(--g1)}
+  .cat h3{font-size:28px;letter-spacing:-.03em;font-weight:700;position:relative;z-index:1}
+  .cat small{font-size:10px;letter-spacing:.16em;text-transform:uppercase;opacity:.9;position:relative;z-index:1}
+  .cat p{font-size:12px;opacity:.9;line-height:1.5;position:relative;z-index:1}
+  /* library */
+  .toolbar{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:34px}
+  #q{font:inherit;font-size:14px;color:var(--ink);background:var(--card);border:1px solid var(--cardb);border-radius:99px;padding:13px 22px;min-width:min(320px,100%);outline:none;transition:border-color .3s,box-shadow .3s;cursor:none}
+  #q:focus{border-color:var(--blue);box-shadow:0 0 0 4px rgba(139,157,255,.18)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{font-size:10px;letter-spacing:.14em;text-transform:uppercase;padding:9px 15px;border-radius:99px;border:1px solid var(--cardb);background:var(--card);color:var(--ink);transition:all .3s}
+  .chip:hover{border-color:var(--blue);color:var(--blue)}
+  .chip.on{background:var(--blue);border-color:var(--blue);color:#0b0b1a;font-weight:600}
+  body:not(.dark) .chip.on{color:#fff}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:30px 22px}
+  .card{text-align:left;display:block;perspective:700px}
+  .card .cv{aspect-ratio:250/360;border-radius:5px;overflow:hidden;box-shadow:0 22px 34px -16px var(--glow,#000);transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s;transform-style:preserve-3d}
+  .card .cv svg{width:100%;height:100%;display:block}
+  .card:hover .cv{box-shadow:0 34px 50px -16px var(--glow,#000)}
+  .card h4{margin-top:14px;font-size:15px;font-weight:600;letter-spacing:-.02em;color:var(--ink)}
+  .card span{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+  .empty{color:var(--mute);margin-top:20px}
+  /* paths */
+  .path{background:var(--card);border:1px solid var(--cardb);border-radius:26px;padding:28px 30px;margin-bottom:18px}
+  .path h3{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);font-weight:500;margin-bottom:18px;display:flex;gap:10px;align-items:center}
+  .path h3 i{width:9px;height:9px;border-radius:50%;display:block}
+  .steps{display:flex;flex-wrap:wrap;gap:10px 8px;align-items:center}
+  .step{border:1px solid rgba(255,255,255,.22);font-family:'Libre Baskerville',serif;font-weight:700;font-size:13px;padding:11px 18px;border-radius:10px;transition:transform .3s,box-shadow .3s}
+  .step:hover{transform:translateY(-4px) scale(1.04);box-shadow:0 14px 24px -10px currentColor}
+  .steps .ar{color:var(--mute);font-size:14px}
+  /* about */
+  .aboutgrid{display:grid;grid-template-columns:1.3fr 1fr;gap:50px;align-items:center}
+  .lead{font-family:'Libre Baskerville',serif;font-size:17px;line-height:1.85;color:var(--text);max-width:560px}
+  .pills{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px}
+  .pills span{font-size:10px;letter-spacing:.14em;text-transform:uppercase;border:1px solid var(--line);border-radius:99px;padding:9px 15px}
+  .bigword{font-family:'Noto Sans Devanagari',sans-serif;font-weight:800;font-size:clamp(70px,11vw,170px);line-height:1.02;text-align:center;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;opacity:.85}
+  body:not(.dark) .bigword{background:none;color:var(--ghost);-webkit-text-fill-color:var(--ghost)}
+  /* contact */
+  .cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
+  .cc{background:var(--card);border:1px solid var(--cardb);border-radius:22px;padding:28px 26px}
+  .cc small{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+  .cc p{margin-top:12px;font-size:16px;line-height:1.5;color:var(--ink)}
+  .cc.ph p{color:var(--mute);font-style:italic}
+  footer#siteFoot{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap;padding:40px 8vw 46px;border-top:1px solid var(--cardb);font-size:11px;color:var(--mute)}
+  footer#siteFoot .fbrand{font-size:15px;color:var(--ink);letter-spacing:-.01em}
+  footer#siteFoot p{margin-top:6px}
+  footer#siteFoot nav{display:flex;gap:22px;letter-spacing:.14em;text-transform:uppercase;font-size:10px}
+  footer#siteFoot a{cursor:none}footer#siteFoot a:hover{color:var(--blue)}
+  @media (max-width:800px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .grid{grid-template-columns:repeat(2,1fr);gap:24px 14px}
+    .card h4{font-size:13.5px}
+    .aboutgrid{grid-template-columns:1fr}
+    section.s{padding:80px 6vw}
+    header.sc{padding:12px 20px}
+    .hfoot .hint{display:none}
+  }
+
+  /* ===== cinematic theme switch ===== */
+  #theme{padding:0;border:0;background:none;display:inline-flex;align-items:center}
+  #theme .trk{position:relative;display:block;width:64px;height:32px;border-radius:99px;border:1px solid var(--line);background:linear-gradient(90deg,#1a1450,#3b2a8c);overflow:hidden;transition:background .6s,border-color .6s,box-shadow .6s}
+  body:not(.dark) #theme .trk{background:linear-gradient(90deg,#ffd978,#ff9f5a);border-color:#ffb86b;box-shadow:0 0 18px rgba(255,170,80,.55)}
+  body.dark #theme .trk{box-shadow:0 0 18px rgba(120,100,255,.45)}
+  #theme .ic{position:absolute;top:7px;width:18px;height:18px;transition:transform .7s cubic-bezier(.2,.8,.2,1),opacity .5s}
+  #theme .sun{right:8px;color:#fff}
+  #theme .moon{left:8px;color:#d9d6ff}
+  body.dark #theme .sun{transform:rotate(-120deg) scale(.4);opacity:.35}
+  body:not(.dark) #theme .moon{transform:rotate(120deg) scale(.4);opacity:.35}
+  #theme .knob{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35);transition:transform .7s cubic-bezier(.5,-.4,.2,1.4),background .5s}
+  body.dark #theme .knob{transform:translateX(32px);background:#e9e6ff}
+  body:not(.dark) #theme .knob{background:#fff7e0}
+  #theme:hover .trk{transform:scale(1.06)}
+  #theme .trk{transition:background .6s,border-color .6s,box-shadow .6s,transform .3s}
+  #flash{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;pointer-events:none;z-index:200;opacity:0}
+  ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+  ::view-transition-old(root){z-index:1}
+  ::view-transition-new(root){z-index:2}
+  .stars{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity 1.4s .5s;z-index:0;
+    background-image:radial-gradient(1.6px 1.6px at 20px 30px,#fff,transparent),radial-gradient(1.2px 1.2px at 90px 140px,#cfd6ff,transparent),radial-gradient(1.8px 1.8px at 160px 70px,#fff,transparent),radial-gradient(1px 1px at 230px 200px,#ffd9f0,transparent),radial-gradient(1.4px 1.4px at 60px 230px,#fff,transparent);
+    background-size:260px 260px,340px 340px,420px 420px,300px 300px,380px 380px;animation:tw 4s ease-in-out infinite alternate}
+  body.dark .stars{opacity:.8}
+  @keyframes tw{from{filter:brightness(.6)}to{filter:brightness(1.5)}}
+  @media (prefers-reduced-motion:reduce){.stars{animation:none}}
+
+  /* detail: full book contents */
+  #detail{align-items:flex-start;overflow-y:auto;padding-top:120px;padding-bottom:90px}
+  #detail .info{max-width:600px;width:100%}
+  #detail .big{position:sticky;top:110px;flex:none}
+  .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:30px}
+  .facts div{background:var(--card);border:1px solid var(--cardb);border-radius:14px;padding:14px 16px}
+  .facts small{display:block;font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+  .facts b{display:block;margin-top:6px;font-size:13px;font-weight:600;color:var(--ink);line-height:1.35}
+  .note{margin-top:14px;border-left:3px solid #ffb36b;background:var(--card);padding:12px 16px;border-radius:0 12px 12px 0;font-size:12.5px;line-height:1.6;color:var(--text)}
+  .note b{color:#ffb36b;letter-spacing:.06em;font-size:10px;text-transform:uppercase;display:block;margin-bottom:4px}
+  .dh{margin:38px 0 14px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);font-weight:500}
+  ol.chap{list-style:none;counter-reset:c}
+  ol.chap li{counter-increment:c;display:flex;gap:16px;align-items:baseline;padding:13px 0;border-bottom:1px solid var(--cardb);font-size:14.5px;color:var(--ink);transition:padding-left .3s}
+  ol.chap li:hover{padding-left:8px}
+  ol.chap li::before{content:counter(c,decimal-leading-zero);font-size:11px;letter-spacing:.1em;font-weight:600;min-width:26px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+  body:not(.dark) ol.chap li::before{background:none;color:var(--blue);-webkit-text-fill-color:var(--blue)}
+  .outc{font-family:'Libre Baskerville',serif;font-size:15px;line-height:1.75;color:var(--text)}
+  @media (max-width:700px){
+    #detail{flex-direction:column;align-items:stretch;gap:28px;padding-top:110px}
+    #detail .big{order:-1}
+    #detail .big{position:static;margin:0 auto}
+    .facts{grid-template-columns:1fr}
+  }
+
+  /* ===== book reader ===== */
+  .readbtn{margin-top:26px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;padding:15px 26px;border-radius:99px;background:linear-gradient(90deg,#ff5fa2,#ff9a62);color:#fff;box-shadow:0 14px 30px -12px #ff5fa2;transition:transform .3s,box-shadow .3s}
+  .readbtn:hover{transform:translateY(-3px) scale(1.03);box-shadow:0 22px 36px -12px #ff5fa2}
+  #reader{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;background:radial-gradient(120% 90% at 50% 20%,var(--bg2),var(--bg) 75%)}
+  #reader.on{display:flex}
+  .rtop{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 28px;border-bottom:1px solid var(--cardb);font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+  .rtop b{font-weight:600;color:var(--ink)}
+  .rtop button:hover{color:var(--blue)}
+  #rToc{display:none}
+  .rwrap{flex:1;display:flex;min-height:0}
+  #rSide{width:300px;flex:none;overflow-y:auto;padding:22px 18px 40px 28px;border-right:1px solid var(--cardb)}
+  #rSide h4{margin:20px 0 8px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);font-weight:500}
+  #rSide h4:first-child{margin-top:0}
+  #rSide button{display:flex;gap:10px;width:100%;text-align:left;font-size:12.5px;padding:7px 8px;border-radius:8px;color:var(--text);line-height:1.35}
+  #rSide button span{color:var(--mute);min-width:22px;font-size:10px;padding-top:2px}
+  #rSide button:hover{background:var(--card)}
+  #rSide button.on{background:var(--card);color:var(--blue);font-weight:600}
+  .rmain{flex:1;overflow-y:auto;padding:46px 28px 60px}
+  #rPage{max-width:760px;margin:0 auto;background:var(--card);border:1px solid var(--cardb);border-radius:22px;padding:44px 48px 50px;position:relative;backdrop-filter:blur(10px);transform-origin:left center}
+  #rPage.turn{animation:pageIn .55s cubic-bezier(.2,.8,.2,1)}
+  @keyframes pageIn{from{opacity:0;transform:translateX(26px) rotateY(-9deg)}to{opacity:1;transform:none}}
+  #rPage .lab{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+  #rPage h2{margin:14px 0 22px;font-size:clamp(26px,3.4vw,40px);letter-spacing:-.03em;line-height:1.1;font-weight:700;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+  body:not(.dark) #rPage h2{background:none;color:var(--blue);-webkit-text-fill-color:var(--blue)}
+  #rPage p{font-family:'Libre Baskerville',serif;font-size:15.5px;line-height:1.85;color:var(--text);margin-bottom:16px}
+  #rPage code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.86em;background:rgba(120,110,255,.16);padding:2px 6px;border-radius:5px;color:var(--ink)}
+  #rPage pre{background:#0c0c1c;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:18px 20px;margin:20px 0;overflow-x:auto}
+  #rPage pre code{background:none;padding:0;color:#cdd3ff;font-size:13px;line-height:1.7;white-space:pre}
+  #rPage .tip{margin-top:22px;border-left:3px solid #7cf0c9;background:rgba(124,240,201,.08);padding:13px 18px;border-radius:0 12px 12px 0;font-size:13.5px;line-height:1.65;color:var(--text)}
+  #rPage .tip b{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#7cf0c9;margin-bottom:3px}
+  body:not(.dark) #rPage .tip b{color:#0a8f6a}
+  #rPage .pn{position:absolute;right:30px;top:20px;font-size:54px;font-weight:700;letter-spacing:-.04em;color:var(--ghost);opacity:.55;line-height:1}
+  .rbar{display:flex;align-items:center;gap:18px;padding:14px 28px 18px;border-top:1px solid var(--cardb)}
+  .rbar button{font-size:20px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);transition:all .3s}
+  .rbar button:hover:not(:disabled){background:var(--blue);border-color:var(--blue);color:#0b0b1a}
+  .rbar button:disabled{opacity:.3}
+  .rprog{flex:1;height:4px;border-radius:9px;background:var(--cardb);overflow:hidden}
+  .rprog i{display:block;height:100%;width:0;background:var(--grad);transition:width .5s}
+  #rNum{font-size:11px;letter-spacing:.14em;min-width:76px;text-align:center;color:var(--mute)}
+  @media (max-width:800px){
+    #rSide{position:absolute;left:0;top:57px;bottom:0;z-index:5;background:var(--bg);width:min(86vw,320px);transform:translateX(-102%);transition:transform .4s}
+    #reader.side #rSide{transform:none}
+    #rToc{display:block}
+    #rPage{padding:30px 22px 36px}
+    #rPage .pn{display:none}
+  }
+  body.detail header{background:var(--hbg);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+  #home{touch-action:pan-y}
+  header .brand a{cursor:none;transition:opacity .3s}
+  header .brand a:hover{opacity:.7}
+  #brand2{cursor:none}
+  /* cursor */
+  #cur{position:fixed;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;border:1px solid var(--ink);border-radius:50%;z-index:99;pointer-events:none;transition:width .25s,height .25s,margin .25s,background .25s,border-color .25s;display:grid;place-items:center;font-size:10px;color:#fff}
+  #cur::after{content:"";width:3px;height:3px;border-radius:50%;background:var(--ink);transition:opacity .2s}
+  #cur.big{width:58px;height:58px;margin:-29px 0 0 -29px;background:var(--blue);border-color:var(--blue)}
+  #cur.big::after{content:"OPEN";width:auto;height:auto;background:none;font-size:8.5px;letter-spacing:.14em;font-weight:600}
+  @media (hover:none){html,body,a,button,.book{cursor:auto}#cur{display:none}}
+  @media (max-width:700px){
+    header nav a{display:none}
+    header nav{gap:0}
+    header .brand i,header .brand span{display:none}
+    #caption{bottom:17vh}
+    #detail{padding-left:7vw;padding-right:7vw}
+    #detail .big{width:40vw}
+    .ghost{opacity:.4}
+  }
+</style>
+</head>
+<body class="dark">
+
+<div class="blobs"><i></i><i></i><i></i></div>
+<div class="stars"></div>
+<header>
+  <div class="brand"><a href="#home" id="brand" aria-label="Narayan Library home"><strong>Narayan Library</strong></a><i></i><span>Books Archive</span></div>
+  <nav><a data-go="library">Library</a><a data-go="paths">Paths</a><a data-go="about">About</a><a data-go="contact">Contact</a><button id="theme" aria-label="Switch between dark and light theme" aria-pressed="true"><span class="trk"><svg class="ic sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.9 1.9M16.8 16.8l1.9 1.9M5.3 18.7l1.9-1.9M16.8 7.2l1.9-1.9"/></svg><svg class="ic moon" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a8.6 8.6 0 1 0 10.7 10.7Z"/></svg><i class="knob"></i></span></button><div id="flash"></div></nav>
+</header>
+
+<section id="home">
+<div class="ghost l">ना<br>रा<br>यण</div>
+<div class="ghost r">पुस्<br>तका<br>लय</div>
+
+<div id="shelf"><div id="stage"></div></div>
+
+<div id="caption">
+  <div class="row">
+    <button class="arrow p" id="prev" aria-label="Previous book">←</button>
+    <div><h2 id="ttl"></h2><div class="sub"><span id="alt"></span><b></b><span id="ymeta"></span></div></div>
+    <button class="arrow n" id="next" aria-label="Next book">→</button>
+  </div>
+</div>
+
+<div id="timeline"><div class="line"></div><div class="dot" id="dot"></div></div>
+<div class="hfoot"><span>© Narayan Library. All rights reserved.</span><span class="hint">Scroll ↓</span><span><a href="#">EN</a> / <a href="#">हिं</a></span></div>
+
+</section>
+
+<main>
+<section class="s" id="stats"><div class="stats rv" id="statGrid"></div></section>
+
+<section class="s" id="cats">
+  <div class="eyebrow2 rv">Browse by category</div>
+  <h2 class="sec rv">Find your <em>subject</em></h2>
+  <div class="catgrid" id="catGrid"></div>
+</section>
+
+<section class="s" id="library">
+  <div class="eyebrow2 rv">The collection</div>
+  <h2 class="sec rv">All books</h2>
+  <div class="toolbar rv"><input id="q" type="search" placeholder="Search Java, React, Docker…" aria-label="Search books"><div class="chips" id="chips"></div></div>
+  <div class="grid" id="grid"></div>
+  <p class="empty" id="empty" hidden>No book found. Try another word.</p>
+</section>
+
+<section class="s" id="paths">
+  <div class="eyebrow2 rv">Learning paths</div>
+  <h2 class="sec rv">Where to start, <em>what next</em></h2>
+  <div id="pathList"></div>
+</section>
+
+<section class="s" id="about">
+  <div class="aboutgrid">
+    <div>
+      <div class="eyebrow2 rv">About</div>
+      <h2 class="sec rv">A library for people who <em>build</em></h2>
+      <p class="lead rv" id="aboutText"></p>
+      <div class="pills rv"><span>Browse by subject</span><span>Follow learning paths</span><span>Search in seconds</span></div>
+    </div>
+    <div class="bigword rv" aria-hidden="true">पुस्<br>तका<br>लय</div>
+  </div>
+</section>
+
+<section class="s" id="contact">
+  <div class="eyebrow2 rv">Visit &amp; contact</div>
+  <h2 class="sec rv">Come <em>say hello</em></h2>
+  <div class="cgrid" id="cGrid"></div>
+</section>
+</main>
+
+<footer id="siteFoot">
+  <div><a id="brand2" href="#home"><strong class="fbrand">Narayan Library</strong></a><p>Books on programming, web, cloud and security.</p></div>
+  <nav><a data-go="home">Home</a><a data-go="library">Library</a><a data-go="paths">Paths</a><a data-go="about">About</a><a data-go="contact">Contact</a></nav>
+  <span>© Narayan Library. All rights reserved.</span>
+</footer>
+
+<section id="detail" aria-live="polite">
+  <button id="back">← Back to shelf</button>
+  <div class="info">
+    <div class="eyebrow" id="dEye"></div>
+    <h1 id="dTitle"></h1>
+    <div class="meta" id="dMeta"></div>
+    <p id="dText"></p>
+    <div class="by" id="dBy"></div>
+    <div class="tags" id="dTags"></div>
+    <button class="readbtn" id="dRead" hidden></button>
+    <div class="facts" id="dFacts"></div>
+    <div class="note" id="dNote" hidden></div>
+    <h3 class="dh">What's inside</h3>
+    <ol class="chap" id="dChap"></ol>
+    <h3 class="dh">You will be able to</h3>
+    <p class="outc" id="dOut"></p>
+    <h3 class="dh">Read next</h3>
+    <div class="steps" id="dNext"></div>
+  </div>
+  <div class="big" id="dCover"></div>
+</section>
+
+<div id="reader" aria-hidden="true" role="dialog" aria-label="Book reader">
+  <div class="rtop"><button id="rClose">← Close book</button><b id="rBook"></b><button id="rToc">Contents</button></div>
+  <div class="rwrap"><aside id="rSide"></aside><div class="rmain" id="rMain"><article id="rPage"></article></div></div>
+  <div class="rbar"><button id="rPrev" aria-label="Previous page">←</button><div class="rprog"><i id="rFill"></i></div><span id="rNum"></span><button id="rNext" aria-label="Next page">→</button></div>
+</div>
+<div id="cur"></div>
+
+<script>
+/* ============================================================
+   EDIT YOUR BOOKS HERE  (add or edit books freely)
+   title, author (= category), year (= first released), genre, desc, c1 = cover colour,
+   c2 = ink colour, motif = code|braces|terminal|cup|atom|cube|shield|db|branch|leaf|wind|...
+   ============================================================ */
+const BOOKS = [
+  {title:"HTML",           author:"Web Basics",   year:1993, genre:"Frontend",  c1:"#e44d26", c2:"#fff3ea", motif:"code",    desc:"The skeleton of every web page. Learn tags, forms, tables, semantic layout and accessibility from the ground up."},
+  {title:"Linux",          author:"Operating Systems", year:1991, genre:"Systems", c1:"#1b1d22", c2:"#f2c744", motif:"terminal", desc:"Commands, files, permissions, processes and shell scripting: the everyday toolkit for servers and developers."},
+  {title:"Python",         author:"Language",     year:1991, genre:"Language",  c1:"#2b5b84", c2:"#ffd43b", motif:"terminal", desc:"A friendly language for scripting, automation, data work and backends. Clean syntax, huge library support."},
+  {title:"Java",           author:"Language",     year:1995, genre:"Language",  c1:"#f1ead9", c2:"#c0392b", motif:"cup",     desc:"Object-oriented programming, collections, exceptions, streams and the JVM: the base for enterprise development."},
+  {title:"JavaScript",     author:"Language",     year:1995, genre:"Frontend",  c1:"#f7df1e", c2:"#1d1d1d", motif:"braces",  desc:"The language of the browser. Variables, functions, DOM, events, promises, async/await and modern ES6+ features."},
+  {title:"MySQL",          author:"Databases",    year:1995, genre:"Database",  c1:"#1f4e79", c2:"#f0a30a", motif:"db",      desc:"Tables, joins, indexes, transactions and query tuning. Read-only SELECT practice comes first."},
+  {title:"PHP",            author:"Language",     year:1995, genre:"Backend",   c1:"#4f5b93", c2:"#e9ebff", motif:"php",     desc:"Server-side scripting for the web: forms, sessions, MySQL, REST APIs and the basics of Laravel."},
+  {title:"CSS",            author:"Web Design",   year:1996, genre:"Frontend",  c1:"#264de4", c2:"#e8eeff", motif:"wind",    desc:"Style the web: selectors, box model, flexbox, grid, animations and responsive design."},
+  {title:"Cyber Security", author:"Security",     year:2000, genre:"Security",  c1:"#10231c", c2:"#47e0a0", motif:"shield",  desc:"Threats, encryption, authentication, OWASP Top 10 and safe coding habits for web applications."},
+  {title:"REST APIs",      author:"Backend",      year:2000, genre:"Backend",   c1:"#efe6d2", c2:"#27408b", motif:"branch",  desc:"Design clean HTTP APIs: resources, verbs, status codes, JSON, versioning and authentication."},
+  {title:"Git",            author:"Tools",        year:2005, genre:"Tools",     c1:"#f05033", c2:"#fff1ec", motif:"branch",  desc:"Version control for teams: commits, branches, merges, pull requests and fixing mistakes safely."},
+  {title:"AWS",            author:"Cloud",        year:2006, genre:"Cloud",     c1:"#232f3e", c2:"#ff9900", motif:"cloud",   desc:"Cloud basics: EC2, S3, IAM, RDS, networking and deploying applications safely and cheaply."},
+  {title:"Angular",        author:"Frontend",     year:2010, genre:"Frontend",  c1:"#dd0031", c2:"#fff0f2", motif:"angular", desc:"A full framework for large frontends: components, modules, services, routing, forms and RxJS."},
+  {title:"Go",             author:"Language",     year:2009, genre:"Language",  c1:"#00add8", c2:"#ffffff", motif:"go",      desc:"A fast, simple language from Google: goroutines, channels, tiny binaries and a great fit for APIs and cloud tools."},
+  {title:"Redis",          author:"Databases",    year:2009, genre:"Database",  c1:"#2b0d0d", c2:"#ff4438", motif:"redis",   desc:"An in-memory data store for caching, sessions, queues and leaderboards: strings, hashes, lists, sets and expiry."},
+  {title:"Node.js",        author:"Backend",      year:2009, genre:"Backend",   c1:"#233a2a", c2:"#8cc84b", motif:"cube",    desc:"JavaScript on the server: modules, npm, Express, file handling and building fast APIs."},
+  {title:"TypeScript",     author:"Language",     year:2012, genre:"Language",  c1:"#3178c6", c2:"#ffffff", motif:"braces",  desc:"JavaScript with types. Catch bugs before they run and scale your frontend and backend code."},
+  {title:"React",          author:"Frontend",     year:2013, genre:"Frontend",  c1:"#14202b", c2:"#61dafb", motif:"atom",    desc:"Build user interfaces with components, props, state, hooks and routing."},
+  {title:"Docker",         author:"DevOps",       year:2013, genre:"DevOps",    c1:"#1d63ed", c2:"#e6f0ff", motif:"cube",    desc:"Package apps into containers: images, Dockerfile, volumes, networks and docker-compose."},
+  {title:"Vue",            author:"Frontend",     year:2014, genre:"Frontend",  c1:"#1f2d3d", c2:"#42b883", motif:"vue",     desc:"A friendly progressive framework: templates, reactivity, components, Vue Router and Pinia."},
+  {title:"Spring Boot",    author:"Backend",      year:2014, genre:"Backend",   c1:"#f1ede0", c2:"#3f8f2f", motif:"leaf",    desc:"Build production-ready Java APIs fast: auto-configuration, REST controllers, JPA, security and testing."},
+  {title:"Kubernetes",     author:"DevOps",       year:2014, genre:"DevOps",    c1:"#2a3c6e", c2:"#d6e0ff", motif:"cube",    desc:"Run containers at scale: pods, deployments, services, scaling and rolling updates."},
+  {title:"Tailwind CSS",   author:"Web Design",   year:2019, genre:"Frontend",  c1:"#0f2f3a", c2:"#38bdf8", motif:"wind",    desc:"Utility-first styling: build modern, responsive designs directly in your HTML without leaving it."},
+  {title:"Spring Security",author:"Security",     year:2020, genre:"Security",  c1:"#20301f", c2:"#b9e86b", motif:"shield",  desc:"Login, JWT, roles and method-level security for Spring Boot applications."}
+];
+const N = BOOKS.length;
+
+/* Full readable books: title -> {chapters, pages:[{c,t,x,k,p}]} */
+const BOOKTEXT = {"HTML": {"chapters": ["Welcome", "How the web works and your first page", "Text, headings, paragraphs and links", "Images, audio and video", "Lists and tables", "Forms and input types", "Semantic layout", "Accessibility basics", "SEO basics and putting a site online"], "pages": [{"c": 0, "t": "Welcome to HTML", "x": "HTML stands for HyperText Markup Language. It is not a programming language: it does not calculate or make decisions. It describes the structure of a page: this is a heading, this is a paragraph, this is a picture, this is a link.\n\nEvery website you have visited, from a small blog to a big shopping site, is built on HTML. CSS makes it look good and JavaScript makes it interactive, but HTML always comes first.\n\nHow to use this book: read one page, then try the code yourself. Type it, do not copy and paste. Mistakes are the fastest teacher.", "k": "", "p": "You only need a computer, a browser and a text editor such as VS Code or Notepad."}, {"c": 1, "t": "What happens when you open a website", "x": "When you type an address and press Enter, your browser asks a server for a file. The server sends back an HTML file. The browser reads it from top to bottom and draws the page.\n\nThe browser also finds other files named inside the HTML (images, CSS, JavaScript) and requests those too. Everything you see is put together by the browser in a fraction of a second.", "k": "", "p": "Right-click any page and choose View Page Source to see the HTML the server sent."}, {"c": 1, "t": "Browser, server, URL and HTTP", "x": "A browser (Chrome, Edge, Firefox, Safari) is the program that reads HTML. A server is a computer that stores files and sends them when asked.\n\nA URL is the address, for example `https://example.com/about.html`. It has a protocol (https), a domain (example.com) and a path (/about.html).\n\nHTTP and HTTPS are the rules the browser and server use to talk. HTTPS adds encryption so other people on the network cannot read the traffic.", "k": "", "p": "Prefer https:// links. Browsers warn users about plain http pages that ask for passwords."}, {"c": 1, "t": "Tools you need", "x": "Install a code editor. VS Code is free and popular. Add the Live Server extension so the browser refreshes whenever you save.\n\nCreate a folder called `html-practice`. Every page you make will be a file ending in `.html`. Use lowercase names without spaces, such as `index.html` and `about-me.html`.\n\nThe file called `index.html` is special: servers show it by default when someone opens a folder address.", "k": "", "p": "Turn on 'show file extensions' on your computer, or you may accidentally save index.html.txt."}, {"c": 1, "t": "Your first page", "x": "Create `index.html`, type this code, save it and open it in your browser.\n\nYou will see a big heading and a paragraph. The text inside `\u003ctitle\u003e` appears on the browser tab.", "k": "\u003c!DOCTYPE html\u003e\n\u003chtml lang=\"en\"\u003e\n\u003chead\u003e\n  \u003cmeta charset=\"UTF-8\"\u003e\n  \u003ctitle\u003eMy first page\u003c/title\u003e\n\u003c/head\u003e\n\u003cbody\u003e\n  \u003ch1\u003eHello, Narayan Library!\u003c/h1\u003e\n  \u003cp\u003eThis is my first web page.\u003c/p\u003e\n\u003c/body\u003e\n\u003c/html\u003e", "p": ""}, {"c": 1, "t": "Anatomy of an HTML document", "x": "`\u003c!DOCTYPE html\u003e` tells the browser to use modern HTML. `\u003chtml lang=\"en\"\u003e` wraps everything and states the page language, which helps screen readers and search engines.\n\n`\u003chead\u003e` holds information about the page that is not shown directly: the title, the character set, links to CSS. `\u003cbody\u003e` holds everything the visitor sees.\n\nThe line `\u003cmeta charset=\"UTF-8\"\u003e` makes sure letters from every language, including Hindi, display correctly.", "k": "\u003chtml\u003e\n  \u003chead\u003e  ... information about the page ...  \u003c/head\u003e\n  \u003cbody\u003e  ... what people see ...            \u003c/body\u003e\n\u003c/html\u003e", "p": ""}, {"c": 1, "t": "Elements, tags and attributes", "x": "An element is a start tag, some content and an end tag: `\u003cp\u003eHello\u003c/p\u003e`. A few elements are empty and have no end tag, such as `\u003cbr\u003e` and `\u003cimg\u003e`.\n\nAttributes give extra information inside the start tag, written as name=\"value\". Comments are notes for people; the browser ignores them.", "k": "\u003c!-- This is a comment --\u003e\n\u003cp class=\"intro\" id=\"first\"\u003eHello\u003c/p\u003e\n\u003ca href=\"about.html\"\u003eAbout us\u003c/a\u003e", "p": "Elements can sit inside other elements (nesting). Always close the inner element before the outer one."}, {"c": 2, "t": "Headings", "x": "There are six levels of headings, `\u003ch1\u003e` to `\u003ch6\u003e`. Use one `\u003ch1\u003e` per page for the main title, then `\u003ch2\u003e` for sections and `\u003ch3\u003e` for sub-sections.\n\nChoose a heading for its meaning, not its size. Size can be changed later with CSS. People who use screen readers jump through a page by its headings, so a clear order matters.", "k": "\u003ch1\u003eProgramming Books\u003c/h1\u003e\n\u003ch2\u003eFrontend\u003c/h2\u003e\n\u003ch3\u003eHTML\u003c/h3\u003e\n\u003ch3\u003eCSS\u003c/h3\u003e\n\u003ch2\u003eBackend\u003c/h2\u003e", "p": ""}, {"c": 2, "t": "Paragraphs and line breaks", "x": "Wrap normal text in `\u003cp\u003e`. The browser ignores extra spaces and blank lines in your file, so a paragraph always flows as one block.\n\nUse `\u003cbr\u003e` to force a line break (for example in an address) and `\u003chr\u003e` for a horizontal line that separates topics. Use `\u003cpre\u003e` when you need to keep spaces and line breaks exactly as typed.", "k": "\u003cp\u003eThe library is open to everyone.\u003c/p\u003e\n\u003cp\u003eNarayan Library\u003cbr\u003eMain Road\u003cbr\u003eYour City\u003c/p\u003e\n\u003chr\u003e\n\u003cpre\u003e\n  Spaces   are\n     kept here\n\u003c/pre\u003e", "p": ""}, {"c": 2, "t": "Emphasis and inline text", "x": "Inline elements sit inside a line of text. `\u003cstrong\u003e` marks very important text, `\u003cem\u003e` marks stress, `\u003cmark\u003e` highlights, `\u003csmall\u003e` is for fine print, `\u003ccode\u003e` is for computer code, `\u003cdel\u003e` shows removed text.\n\n`\u003csub\u003e` and `\u003csup\u003e` make subscript and superscript, useful for H2O and x2.", "k": "\u003cp\u003eThis is \u003cstrong\u003every important\u003c/strong\u003e, this is \u003cem\u003estressed\u003c/em\u003e.\u003c/p\u003e\n\u003cp\u003eWater is H\u003csub\u003e2\u003c/sub\u003eO. Area = x\u003csup\u003e2\u003c/sup\u003e.\u003c/p\u003e\n\u003cp\u003eType \u003ccode\u003enpm install\u003c/code\u003e in the terminal.\u003c/p\u003e", "p": "Use strong and em for meaning. Avoid b and i unless you only want the look."}, {"c": 2, "t": "Links", "x": "The `\u003ca\u003e` (anchor) element creates a link. The `href` attribute says where it goes.\n\nAn absolute link has the full address. A relative link points to a file in your own site, so it keeps working when you move the site to a new domain. `../` means 'go up one folder'.", "k": "\u003ca href=\"https://www.wikipedia.org\"\u003eWikipedia\u003c/a\u003e\n\u003ca href=\"about.html\"\u003eAbout (same folder)\u003c/a\u003e\n\u003ca href=\"books/html.html\"\u003eHTML book (inside books folder)\u003c/a\u003e\n\u003ca href=\"../index.html\"\u003eBack to home (one folder up)\u003c/a\u003e", "p": "Write link text that makes sense alone. 'Read the HTML guide' is better than 'Click here'."}, {"c": 2, "t": "Page anchors, email and phone links", "x": "Give an element an `id`, then link to it with `#id` to jump inside a page. This is how 'back to top' links work.\n\n`mailto:` opens the email app and `tel:` starts a call on a phone. To open a link in a new tab use `target=\"_blank\"` together with `rel=\"noopener\"` for safety.", "k": "\u003ch2 id=\"contact\"\u003eContact\u003c/h2\u003e\n\u003ca href=\"#contact\"\u003eJump to contact\u003c/a\u003e\n\u003ca href=\"mailto:name@example.com\"\u003eSend an email\u003c/a\u003e\n\u003ca href=\"tel:+910000000000\"\u003eCall us\u003c/a\u003e\n\u003ca href=\"https://example.com\" target=\"_blank\" rel=\"noopener\"\u003eOpen in new tab\u003c/a\u003e", "p": "Opening a new tab takes the choice away from the visitor. Use it only when it really helps."}, {"c": 2, "t": "Practice: a bio page", "x": "Build a page about yourself using only what you learned in this chapter.\n\nChecklist: one `\u003ch1\u003e` with your name, at least two `\u003ch2\u003e` sections (About me, My skills), two paragraphs, one word in `\u003cstrong\u003e`, one link to a website you like, and a link that jumps to the bottom of the page.\n\nDo not worry about looks. Make it correct first; styling comes with CSS.", "k": "\u003ch1\u003eYour Name\u003c/h1\u003e\n\u003ch2 id=\"about\"\u003eAbout me\u003c/h2\u003e\n\u003cp\u003eI am learning web development at ...\u003c/p\u003e\n\u003ch2 id=\"skills\"\u003eMy skills\u003c/h2\u003e\n\u003cp\u003eHTML, \u003cstrong\u003eCSS\u003c/strong\u003e and more.\u003c/p\u003e\n\u003ca href=\"#about\"\u003eBack to About\u003c/a\u003e", "p": ""}, {"c": 3, "t": "Images", "x": "The `\u003cimg\u003e` element shows a picture. `src` is the file path, `alt` is a short text description, and `width` and `height` reserve space so the page does not jump while the image loads.\n\nIf the image cannot load, or the visitor uses a screen reader, the `alt` text is shown or read out instead. Add `loading=\"lazy\"` to images far down the page so they load only when needed.", "k": "\u003cimg src=\"images/library.jpg\"\n     alt=\"Rows of books on a wooden shelf\"\n     width=\"600\" height=\"400\"\n     loading=\"lazy\"\u003e", "p": "Every informative image needs an alt attribute. Never leave it out."}, {"c": 3, "t": "Image formats and size", "x": "JPEG is best for photographs. PNG is best for screenshots and pictures with transparent areas. WebP is a modern format that is usually much smaller than JPEG or PNG. SVG is a vector format for logos and icons that stays sharp at any size. GIF is for very simple animations.\n\nLarge images make pages slow. Resize an image to the size it is shown at, and compress it before uploading. A phone photo of 5 MB should never go on a web page as it is.", "k": "\u003cimg src=\"logo.svg\" alt=\"Narayan Library logo\" width=\"120\" height=\"40\"\u003e\n\u003cimg src=\"cover.webp\" alt=\"Book cover of HTML basics\" width=\"250\" height=\"360\"\u003e", "p": "Aim for under 200 KB for most images on a page."}, {"c": 3, "t": "figure and figcaption", "x": "Use `\u003cfigure\u003e` when an image (or a chart, or a code sample) belongs with a caption. `\u003cfigcaption\u003e` holds the caption.\n\nIt tells the browser and search engines that the caption and the image go together.", "k": "\u003cfigure\u003e\n  \u003cimg src=\"images/reading-room.jpg\" alt=\"Students reading at long tables\" width=\"600\" height=\"400\"\u003e\n  \u003cfigcaption\u003eThe reading room on a Saturday morning.\u003c/figcaption\u003e\n\u003c/figure\u003e", "p": ""}, {"c": 3, "t": "Audio", "x": "The `\u003caudio\u003e` element plays sound. Add `controls` to show play, pause and volume buttons. Put one or more `\u003csource\u003e` elements inside so the browser can choose a format it understands (MP3 works almost everywhere).\n\nText inside the element is shown only to browsers that do not support audio.", "k": "\u003caudio controls\u003e\n  \u003csource src=\"audio/welcome.mp3\" type=\"audio/mpeg\"\u003e\n  Your browser does not support audio.\n\u003c/audio\u003e", "p": "Browsers block audio that starts by itself. Let the visitor press play."}, {"c": 3, "t": "Video", "x": "`\u003cvideo\u003e` works like `\u003caudio\u003e`. Use `controls`, set a `poster` image to show before playing, and give width and height. MP4 (H.264) plays everywhere; WebM is a good second source.\n\nFor accessibility add captions with a `\u003ctrack\u003e` element so people who cannot hear the video can follow it.", "k": "\u003cvideo controls width=\"640\" poster=\"images/poster.jpg\"\u003e\n  \u003csource src=\"video/intro.mp4\" type=\"video/mp4\"\u003e\n  \u003csource src=\"video/intro.webm\" type=\"video/webm\"\u003e\n  \u003ctrack kind=\"captions\" src=\"video/intro.vtt\" srclang=\"en\" label=\"English\"\u003e\n\u003c/video\u003e", "p": ""}, {"c": 3, "t": "Embeds and responsive images", "x": "An `\u003ciframe\u003e` shows another web page inside yours, for example a map or a YouTube video. Always give it a `title`. Embed only sources you trust, because the other site's content appears on your page.\n\n`\u003cpicture\u003e` and `srcset` let the browser pick the best image size for each screen, so phones do not download huge desktop images.", "k": "\u003ciframe src=\"https://www.youtube.com/embed/VIDEO_ID\"\n        title=\"Intro to HTML\" width=\"560\" height=\"315\" loading=\"lazy\"\u003e\u003c/iframe\u003e\n\n\u003cimg src=\"small.jpg\"\n     srcset=\"small.jpg 480w, medium.jpg 900w, large.jpg 1600w\"\n     sizes=\"(max-width: 600px) 100vw, 600px\"\n     alt=\"Library entrance\"\u003e", "p": ""}, {"c": 4, "t": "Unordered lists", "x": "Use `\u003cul\u003e` for a list where the order does not matter, with one `\u003cli\u003e` (list item) per entry. The browser adds bullet points. Lists can be nested: put a new `\u003cul\u003e` inside an `\u003cli\u003e`.\n\nMenus and navigation bars are usually lists too, which is why you will see `\u003cul\u003e` inside `\u003cnav\u003e` on many sites.", "k": "\u003cul\u003e\n  \u003cli\u003eHTML\u003c/li\u003e\n  \u003cli\u003eCSS\n    \u003cul\u003e\n      \u003cli\u003eFlexbox\u003c/li\u003e\n      \u003cli\u003eGrid\u003c/li\u003e\n    \u003c/ul\u003e\n  \u003c/li\u003e\n  \u003cli\u003eJavaScript\u003c/li\u003e\n\u003c/ul\u003e", "p": ""}, {"c": 4, "t": "Ordered lists", "x": "Use `\u003col\u003e` when the order matters: steps, rankings, instructions. The browser numbers the items for you.\n\nUseful attributes: `start` begins at another number, `reversed` counts down, and `type` changes numbers to letters or roman numerals.", "k": "\u003col\u003e\n  \u003cli\u003eOpen the editor\u003c/li\u003e\n  \u003cli\u003eCreate index.html\u003c/li\u003e\n  \u003cli\u003eSave and open in browser\u003c/li\u003e\n\u003c/ol\u003e\n\n\u003col start=\"5\" type=\"A\"\u003e\n  \u003cli\u003eStarts at E\u003c/li\u003e\n\u003c/ol\u003e", "p": ""}, {"c": 4, "t": "Description lists", "x": "A description list pairs terms with their meanings. `\u003cdl\u003e` is the list, `\u003cdt\u003e` is the term and `\u003cdd\u003e` is the description.\n\nIt is perfect for glossaries, FAQs and details such as 'Author: ...  Year: ...'.", "k": "\u003cdl\u003e\n  \u003cdt\u003eHTML\u003c/dt\u003e\n  \u003cdd\u003eThe language that gives a web page its structure.\u003c/dd\u003e\n  \u003cdt\u003eCSS\u003c/dt\u003e\n  \u003cdd\u003eThe language that styles a web page.\u003c/dd\u003e\n\u003c/dl\u003e", "p": ""}, {"c": 4, "t": "Table basics", "x": "Tables show data in rows and columns. `\u003ctable\u003e` is the whole table, `\u003ctr\u003e` is a row, `\u003cth\u003e` is a header cell and `\u003ctd\u003e` is a normal data cell.\n\nWithout CSS a table has no borders. Add a simple border with CSS later; for now focus on correct structure.", "k": "\u003ctable\u003e\n  \u003ctr\u003e\n    \u003cth\u003eBook\u003c/th\u003e\n    \u003cth\u003eLevel\u003c/th\u003e\n  \u003c/tr\u003e\n  \u003ctr\u003e\n    \u003ctd\u003eHTML\u003c/td\u003e\n    \u003ctd\u003eBeginner\u003c/td\u003e\n  \u003c/tr\u003e\n  \u003ctr\u003e\n    \u003ctd\u003eDocker\u003c/td\u003e\n    \u003ctd\u003eIntermediate\u003c/td\u003e\n  \u003c/tr\u003e\n\u003c/table\u003e", "p": ""}, {"c": 4, "t": "Table structure, colspan and rowspan", "x": "Group rows with `\u003cthead\u003e`, `\u003ctbody\u003e` and `\u003ctfoot\u003e`. Add a `\u003ccaption\u003e` to describe the table. These parts help screen readers and let CSS style the header separately.\n\n`colspan` lets a cell stretch across several columns and `rowspan` across several rows.", "k": "\u003ctable\u003e\n  \u003ccaption\u003eWeekly timetable\u003c/caption\u003e\n  \u003cthead\u003e\n    \u003ctr\u003e\u003cth\u003eTime\u003c/th\u003e\u003cth\u003eMon\u003c/th\u003e\u003cth\u003eTue\u003c/th\u003e\u003c/tr\u003e\n  \u003c/thead\u003e\n  \u003ctbody\u003e\n    \u003ctr\u003e\u003ctd\u003e10:00\u003c/td\u003e\u003ctd\u003eHTML\u003c/td\u003e\u003ctd\u003eCSS\u003c/td\u003e\u003c/tr\u003e\n    \u003ctr\u003e\u003ctd\u003e12:00\u003c/td\u003e\u003ctd colspan=\"2\"\u003eLunch break\u003c/td\u003e\u003c/tr\u003e\n  \u003c/tbody\u003e\n\u003c/table\u003e", "p": ""}, {"c": 4, "t": "Practice: timetable, and tables vs layout", "x": "Build a class timetable with a caption, a header row, five days and at least four time slots. Use `colspan` for the lunch break.\n\nAn important rule: tables are for data, not for page layout. Years ago developers laid out entire pages with tables. Today we use CSS Flexbox and Grid for layout, because tables are hard to maintain and confusing for screen readers.", "k": "\u003c!-- Ask yourself: is this really a grid of data?\n     Yes -\u003e table.   No, just placing things on the page -\u003e CSS layout. --\u003e", "p": ""}, {"c": 5, "t": "Forms: the basics", "x": "A form collects information from visitors: a search box, a login, a contact message. The `\u003cform\u003e` element wraps the fields. `action` is where the data is sent and `method` is how.\n\n`GET` puts the data in the web address, so it suits searches. `POST` sends it in the background and suits anything private or large. Remember: HTML only draws the form. A server program is needed to receive and use the data.", "k": "\u003cform action=\"/search\" method=\"get\"\u003e\n  \u003cinput type=\"search\" name=\"q\"\u003e\n  \u003cbutton type=\"submit\"\u003eSearch\u003c/button\u003e\n\u003c/form\u003e", "p": "Never use GET for passwords. The values would appear in the address bar and browser history."}, {"c": 5, "t": "Text inputs", "x": "Most fields are an `\u003cinput\u003e`; the `type` attribute changes what it does. `text`, `email`, `password`, `number`, `tel`, `url`, `date` and `search` are common. Phones show a matching keyboard for each type.\n\nEvery field needs a `name`. The name is the label the server sees for the value.", "k": "\u003cinput type=\"text\"     name=\"fullname\"\u003e\n\u003cinput type=\"email\"    name=\"email\"\u003e\n\u003cinput type=\"password\" name=\"pass\"\u003e\n\u003cinput type=\"number\"   name=\"age\" min=\"1\" max=\"120\"\u003e\n\u003cinput type=\"date\"     name=\"dob\"\u003e", "p": ""}, {"c": 5, "t": "Labels", "x": "Every input needs a `\u003clabel\u003e`. Connect them by giving the input an `id` and the label a matching `for`. Now clicking the label focuses the field, and screen readers announce what the field is for.\n\nA `placeholder` is only a hint that disappears when typing. It is not a replacement for a label.", "k": "\u003clabel for=\"email\"\u003eEmail address\u003c/label\u003e\n\u003cinput type=\"email\" id=\"email\" name=\"email\" placeholder=\"you@example.com\"\u003e", "p": "Wrong: placeholder only. Right: always a visible label."}, {"c": 5, "t": "Radio buttons, checkboxes and select", "x": "Radio buttons let the visitor choose one option: give them all the same `name`. Checkboxes allow several. A `\u003cselect\u003e` makes a drop-down list.\n\nThe `value` attribute is what is sent to the server. The text the visitor reads can be different.", "k": "\u003cfieldset\u003e\n  \u003clegend\u003eLevel\u003c/legend\u003e\n  \u003clabel\u003e\u003cinput type=\"radio\" name=\"level\" value=\"beginner\"\u003e Beginner\u003c/label\u003e\n  \u003clabel\u003e\u003cinput type=\"radio\" name=\"level\" value=\"advanced\"\u003e Advanced\u003c/label\u003e\n\u003c/fieldset\u003e\n\n\u003clabel\u003e\u003cinput type=\"checkbox\" name=\"news\" value=\"yes\"\u003e Send me news\u003c/label\u003e\n\n\u003clabel for=\"topic\"\u003eTopic\u003c/label\u003e\n\u003cselect id=\"topic\" name=\"topic\"\u003e\n  \u003coption value=\"html\"\u003eHTML\u003c/option\u003e\n  \u003coption value=\"css\"\u003eCSS\u003c/option\u003e\n\u003c/select\u003e", "p": ""}, {"c": 5, "t": "Textarea and buttons", "x": "`\u003ctextarea\u003e` is a multi-line box for long messages. Set its size with `rows` and `cols` (or with CSS).\n\nA `\u003cbutton\u003e` has three types. `submit` sends the form (the default), `reset` clears it and `button` does nothing until JavaScript is added.", "k": "\u003clabel for=\"msg\"\u003eYour message\u003c/label\u003e\n\u003ctextarea id=\"msg\" name=\"message\" rows=\"5\" cols=\"40\"\u003e\u003c/textarea\u003e\n\n\u003cbutton type=\"submit\"\u003eSend\u003c/button\u003e\n\u003cbutton type=\"reset\"\u003eClear\u003c/button\u003e", "p": ""}, {"c": 5, "t": "Built-in validation", "x": "HTML can check input before it is sent. `required` blocks an empty field, `minlength` and `maxlength` limit text, `min` and `max` limit numbers and dates, and `pattern` accepts a regular expression. The `email` and `url` types check the format automatically.\n\nThe browser shows a message and stops the form from sending until the problem is fixed.", "k": "\u003cinput type=\"text\" name=\"user\" required minlength=\"3\" maxlength=\"20\"\u003e\n\u003cinput type=\"email\" name=\"email\" required\u003e\n\u003cinput type=\"text\" name=\"pin\" pattern=\"[0-9]{6}\" title=\"Enter a 6 digit code\"\u003e", "p": "Validation in the browser is for convenience only. The server must check everything again, because users can bypass the browser."}, {"c": 5, "t": "Grouping fields and form safety", "x": "Use `\u003cfieldset\u003e` with a `\u003clegend\u003e` to group related fields, such as an address. It helps everyone understand a long form.\n\nSafety habits: ask only for the data you really need; always use HTTPS for forms; do not hide secrets in hidden fields because anyone can see them in the page source; and never log or display passwords.", "k": "\u003cform action=\"/join\" method=\"post\"\u003e\n  \u003cfieldset\u003e\n    \u003clegend\u003eContact details\u003c/legend\u003e\n    \u003clabel for=\"n\"\u003eName\u003c/label\u003e \u003cinput id=\"n\" name=\"name\" autocomplete=\"name\" required\u003e\n    \u003clabel for=\"e\"\u003eEmail\u003c/label\u003e \u003cinput id=\"e\" name=\"email\" type=\"email\" autocomplete=\"email\" required\u003e\n  \u003c/fieldset\u003e\n  \u003cbutton type=\"submit\"\u003eJoin\u003c/button\u003e\n\u003c/form\u003e", "p": ""}, {"c": 6, "t": "Why semantic HTML matters", "x": "A semantic element describes its meaning: `\u003cnav\u003e` is navigation, `\u003cfooter\u003e` is the footer. A `\u003cdiv\u003e` says nothing. A page made only of divs is called 'div soup'.\n\nSemantic tags help in three ways: screen readers can jump straight to the main content, search engines understand the page better, and other developers can read your code faster.", "k": "\u003c!-- Div soup --\u003e\n\u003cdiv class=\"top\"\u003e\u003cdiv class=\"menu\"\u003e...\u003c/div\u003e\u003c/div\u003e\n\n\u003c!-- Semantic --\u003e\n\u003cheader\u003e\u003cnav\u003e...\u003c/nav\u003e\u003c/header\u003e", "p": ""}, {"c": 6, "t": "header, nav, main and footer", "x": "`\u003cheader\u003e` holds the introduction of a page or section, often the logo and title. `\u003cnav\u003e` holds the main links. `\u003cmain\u003e` holds the unique content of the page; use it only once. `\u003cfooter\u003e` holds closing information such as copyright and contact links.", "k": "\u003cbody\u003e\n  \u003cheader\u003e\n    \u003ch1\u003eNarayan Library\u003c/h1\u003e\n    \u003cnav\u003e\n      \u003cul\u003e\n        \u003cli\u003e\u003ca href=\"index.html\"\u003eHome\u003c/a\u003e\u003c/li\u003e\n        \u003cli\u003e\u003ca href=\"books.html\"\u003eBooks\u003c/a\u003e\u003c/li\u003e\n      \u003c/ul\u003e\n    \u003c/nav\u003e\n  \u003c/header\u003e\n  \u003cmain\u003e ... \u003c/main\u003e\n  \u003cfooter\u003e\u003cp\u003e\u0026copy; Narayan Library\u003c/p\u003e\u003c/footer\u003e\n\u003c/body\u003e", "p": ""}, {"c": 6, "t": "section, article and aside", "x": "`\u003csection\u003e` groups related content under a heading. `\u003carticle\u003e` is content that makes sense on its own, such as a blog post or a news story. `\u003caside\u003e` is side content: related links, a note, an advert.\n\nIf you are unsure, ask: could this piece be copied to another site and still make sense? If yes, it is probably an `\u003carticle\u003e`.", "k": "\u003cmain\u003e\n  \u003carticle\u003e\n    \u003ch2\u003eWhy learn HTML first?\u003c/h2\u003e\n    \u003cp\u003eEverything on the web is built on it.\u003c/p\u003e\n  \u003c/article\u003e\n  \u003caside\u003e\n    \u003ch3\u003eRelated books\u003c/h3\u003e\n    \u003cul\u003e\u003cli\u003eCSS\u003c/li\u003e\u003cli\u003eJavaScript\u003c/li\u003e\u003c/ul\u003e\n  \u003c/aside\u003e\n\u003c/main\u003e", "p": ""}, {"c": 6, "t": "div and span", "x": "Sometimes no semantic element fits. Then use `\u003cdiv\u003e` (a block that starts on a new line) or `\u003cspan\u003e` (a small piece inside a line). Add a `class` so CSS can style them.\n\nRule of thumb: pick a semantic element first, and use div or span only when nothing else says what the content is.", "k": "\u003cdiv class=\"card\"\u003e\n  \u003ch3\u003eHTML\u003c/h3\u003e\n  \u003cp\u003eLevel: \u003cspan class=\"tag\"\u003eBeginner\u003c/span\u003e\u003c/p\u003e\n\u003c/div\u003e", "p": ""}, {"c": 6, "t": "A complete page layout", "x": "Putting the pieces together gives a clean, meaningful page. Read the code below and name the job of each part. This is the shape of most websites you visit.", "k": "\u003c!DOCTYPE html\u003e\n\u003chtml lang=\"en\"\u003e\n\u003chead\u003e\n  \u003cmeta charset=\"UTF-8\"\u003e\n  \u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1\"\u003e\n  \u003ctitle\u003eBooks | Narayan Library\u003c/title\u003e\n\u003c/head\u003e\n\u003cbody\u003e\n  \u003cheader\u003e\n    \u003ch1\u003eNarayan Library\u003c/h1\u003e\n    \u003cnav\u003e...links...\u003c/nav\u003e\n  \u003c/header\u003e\n\n  \u003cmain\u003e\n    \u003ch2\u003eAll books\u003c/h2\u003e\n    \u003csection\u003e\n      \u003ch3\u003eFrontend\u003c/h3\u003e\n      \u003carticle\u003e...a book...\u003c/article\u003e\n    \u003c/section\u003e\n    \u003caside\u003e...tips...\u003c/aside\u003e\n  \u003c/main\u003e\n\n  \u003cfooter\u003e...copyright...\u003c/footer\u003e\n\u003c/body\u003e\n\u003c/html\u003e", "p": ""}, {"c": 6, "t": "Practice: a blog layout", "x": "Build the HTML of a blog home page without any styling.\n\nChecklist: a header with the blog name and a nav with three links; a main with three articles, each with an `\u003ch2\u003e`, a date, a short paragraph and a 'Read more' link; an aside with a list of categories; and a footer with the year.\n\nCheck your work by turning off all styles in your head: does the page still read in a sensible order from top to bottom?", "k": "", "p": ""}, {"c": 7, "t": "Why accessibility matters", "x": "Accessibility means that everyone can use your site, including people who are blind, have low vision, cannot use a mouse, are deaf, or have trouble concentrating. It also helps people on slow connections, bright sunlight or small screens.\n\nThe good news: most of accessibility is just correct HTML. Everything you learned in this book (headings, labels, alt text, semantic tags) is the foundation. Add it from the start; fixing it later is much harder.", "k": "", "p": ""}, {"c": 7, "t": "Writing good alt text", "x": "Describe what the image shows and why it is there, in a short phrase. Do not start with 'image of'. For a decorative image that adds nothing (a divider line), use an empty `alt=\"\"` so screen readers skip it.\n\nIf the image contains text, put that same text in the alt. For a complex chart, give a short alt and a longer description nearby.", "k": "\u003c!-- Informative --\u003e\n\u003cimg src=\"graph.png\" alt=\"Sales grew from 10 to 40 books a week in 2025\"\u003e\n\n\u003c!-- Decorative --\u003e\n\u003cimg src=\"swirl.png\" alt=\"\"\u003e\n\n\u003c!-- Link image: describe the destination --\u003e\n\u003ca href=\"index.html\"\u003e\u003cimg src=\"logo.svg\" alt=\"Narayan Library home\"\u003e\u003c/a\u003e", "p": ""}, {"c": 7, "t": "Headings, labels and link text", "x": "Keep headings in order (h1, then h2, then h3). Do not skip levels just for size. Make sure every form field has a label. Write link text that makes sense when read alone, because screen reader users often list all links on a page.\n\nAvoid 'click here' and 'read more' without context.", "k": "\u003c!-- Bad --\u003e\n\u003ca href=\"guide.pdf\"\u003eClick here\u003c/a\u003e\n\n\u003c!-- Good --\u003e\n\u003ca href=\"guide.pdf\"\u003eDownload the HTML guide (PDF, 2 MB)\u003c/a\u003e", "p": ""}, {"c": 7, "t": "Keyboard access and focus", "x": "Many people use only the keyboard. Press Tab: you should be able to reach every link, button and field in a sensible order, and see where you are (the focus outline). Use real `\u003cbutton\u003e` and `\u003ca\u003e` elements; they work with the keyboard automatically.\n\nNever remove the outline without giving a clear replacement. A 'skip to content' link at the top lets keyboard users avoid repeating the menu on every page.", "k": "\u003cbody\u003e\n  \u003ca href=\"#main\" class=\"skip\"\u003eSkip to main content\u003c/a\u003e\n  \u003cheader\u003e...menu...\u003c/header\u003e\n  \u003cmain id=\"main\"\u003e...\u003c/main\u003e\n\u003c/body\u003e", "p": "Avoid positive tabindex values such as tabindex=\"5\". Use tabindex=\"0\" or \"-1\" only when you really need to."}, {"c": 7, "t": "ARIA basics", "x": "ARIA attributes add extra meaning for assistive technology. The first rule of ARIA is: if a native HTML element does the job, use it instead. A real `\u003cbutton\u003e` already has the right behaviour; a `\u003cdiv\u003e` pretending to be a button needs a lot of extra work.\n\nUseful ones: `aria-label` gives a name where no text is visible, `aria-hidden=\"true\"` hides decoration, and `aria-live` announces updates.", "k": "\u003c!-- Icon-only button needs a name --\u003e\n\u003cbutton aria-label=\"Close menu\"\u003e\u0026times;\u003c/button\u003e\n\n\u003c!-- Decorative icon --\u003e\n\u003cspan aria-hidden=\"true\"\u003e\u0026#9733;\u003c/span\u003e\n\n\u003c!-- Message announced when it changes --\u003e\n\u003cp aria-live=\"polite\" id=\"status\"\u003e\u003c/p\u003e", "p": ""}, {"c": 7, "t": "Testing your page", "x": "Run quick checks regularly. Use Tab to move through the whole page. Zoom the browser to 200% and make sure nothing breaks. Check that text has enough contrast against its background.\n\nFree tools: Lighthouse (inside Chrome DevTools) gives an accessibility score, WAVE shows problems on the page, and screen readers such as NVDA (Windows) and VoiceOver (Mac and iPhone) let you hear your page. Tools find about a third of problems, so human testing still matters.", "k": "Checklist\n[ ] One h1, headings in order\n[ ] Every image has suitable alt\n[ ] Every field has a label\n[ ] Whole page works with keyboard only\n[ ] Readable at 200% zoom\n[ ] Lighthouse accessibility score checked", "p": ""}, {"c": 8, "t": "Title and meta description", "x": "Search engines and browser tabs use the `\u003ctitle\u003e`. Make it specific and unique for every page, ideally under about 60 characters. The meta description is a short summary (about 150 characters) that often appears under your link in search results.\n\nNeither is a magic ranking trick; they simply help people decide to click.", "k": "\u003chead\u003e\n  \u003ctitle\u003eHTML for Beginners | Narayan Library\u003c/title\u003e\n  \u003cmeta name=\"description\" content=\"Learn HTML step by step: text, links, images, forms and accessibility.\"\u003e\n\u003c/head\u003e", "p": ""}, {"c": 8, "t": "Social previews with Open Graph", "x": "When someone shares your link in a chat or social app, a preview card appears. You control it with Open Graph tags in the `\u003chead\u003e`: a title, a description and an image.\n\nUse an image of about 1200 by 630 pixels, and an absolute address (including https://).", "k": "\u003cmeta property=\"og:title\" content=\"HTML for Beginners\"\u003e\n\u003cmeta property=\"og:description\" content=\"A 50-page beginner guide.\"\u003e\n\u003cmeta property=\"og:image\" content=\"https://example.com/images/share.jpg\"\u003e\n\u003cmeta property=\"og:type\" content=\"website\"\u003e", "p": ""}, {"c": 8, "t": "Viewport, favicon and language", "x": "The viewport tag makes your page fit properly on phones; without it, mobile browsers show a tiny zoomed-out desktop page. The favicon is the small icon on the browser tab. And do not forget `lang` on the `\u003chtml\u003e` tag.\n\nA page in Hindi would use `lang=\"hi\"`. A correct language lets screen readers pronounce words properly.", "k": "\u003chtml lang=\"en\"\u003e\n\u003chead\u003e\n  \u003cmeta charset=\"UTF-8\"\u003e\n  \u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1\"\u003e\n  \u003clink rel=\"icon\" href=\"favicon.ico\"\u003e\n\u003c/head\u003e", "p": ""}, {"c": 8, "t": "Validating your HTML", "x": "Validators find typing mistakes you might not notice: unclosed tags, missing attributes, elements in the wrong place. The official checker is the W3C Markup Validator at validator.w3.org. Paste your code or upload the file and fix the errors from the top, because one early mistake can cause many later ones.\n\nCommon errors: forgetting an end tag, putting a block element inside `\u003cp\u003e`, duplicate `id` values, and missing `alt` on images.", "k": "\u003c!-- Wrong: duplicate id --\u003e\n\u003cdiv id=\"box\"\u003eA\u003c/div\u003e\n\u003cdiv id=\"box\"\u003eB\u003c/div\u003e\n\n\u003c!-- Right: ids must be unique --\u003e\n\u003cdiv id=\"box-a\"\u003eA\u003c/div\u003e\n\u003cdiv id=\"box-b\"\u003eB\u003c/div\u003e", "p": ""}, {"c": 8, "t": "Putting your site online", "x": "A static site (HTML, CSS, images) can be hosted on services such as GitHub Pages or Netlify, or on ordinary web hosting. In general: put your files in a folder with `index.html` at the top level, upload the folder, and the service gives you an address.\n\nBefore publishing, check every link and image path, test on a phone, and make sure there is no private information in the files, such as passwords, personal phone numbers or internal notes.", "k": "", "p": "If this is for an organisation or workplace, get approval from your senior before publishing anything under its name."}, {"c": 8, "t": "Summary and next steps", "x": "You have covered the whole foundation: how the web works, document structure, text and links, images and media, lists and tables, forms, semantic layout, accessibility and publishing.\n\nWhat to do next: build two small sites from scratch (a personal page and a small library page), validate them, and test them with the keyboard. Then learn CSS to style your pages, and JavaScript to make them interactive. The Learning Path in this library takes you through HTML, CSS, JavaScript, TypeScript and then a framework such as React.\n\nFinal exercise: rebuild the first page of this library website using only HTML. Congratulations on finishing the book!", "k": "", "p": "Keep this book open in a tab while you practise. Good developers look things up all the time."}]}, "CSS": {"chapters": ["Welcome", "Selectors and specificity", "The box model", "Colours, fonts and backgrounds", "Display and positioning", "Flexbox", "Grid", "Responsive design and media queries", "Transitions and animations", "CSS variables and modern features"], "pages": [{"c": 0, "t": "Welcome to CSS", "x": "CSS stands for Cascading Style Sheets. If HTML is the skeleton of a web page, CSS is its clothes, colours and layout. It decides fonts, spacing, colours, where things sit on the screen and how the page looks on a phone.\n\nTo follow this book you need the HTML basics. Create a folder with two files, `index.html` and `style.css`. Link them together and open the page in your browser. Change a rule, save and refresh to see the result.", "k": "\u003c!-- in the \u003chead\u003e of index.html --\u003e\n\u003clink rel=\"stylesheet\" href=\"style.css\"\u003e", "p": "Press F12 in your browser to open DevTools. You can click any element and change its CSS live. It is the best teacher."}, {"c": 1, "t": "Three ways to add CSS", "x": "You can add CSS in three places. Inline CSS goes in a `style` attribute on one element. Internal CSS goes inside a `\u003cstyle\u003e` tag in the page head. External CSS lives in a separate `.css` file linked from the page.\n\nUse the external file almost always. One file can style a whole website, and the browser keeps it in its cache so later pages load faster.", "k": "\u003c!-- 1. Inline (avoid) --\u003e\n\u003cp style=\"color: red;\"\u003eHello\u003c/p\u003e\n\n\u003c!-- 2. Internal --\u003e\n\u003cstyle\u003e\n  p { color: red; }\n\u003c/style\u003e\n\n\u003c!-- 3. External (best) --\u003e\n\u003clink rel=\"stylesheet\" href=\"style.css\"\u003e", "p": ""}, {"c": 1, "t": "Your first rule", "x": "A CSS rule has a selector (what to style) and a declaration block in curly braces. Each declaration is a property, a colon, a value and a semicolon.\n\nComments are written between `/*` and `*/`. Leave a space or new line between rules to keep the file readable.", "k": "/* Make every paragraph dark grey and larger */\np {\n  color: #333;\n  font-size: 18px;\n}\n\n/* selector { property: value; } */", "p": ""}, {"c": 1, "t": "Basic selectors", "x": "The element selector picks every tag of that name, such as `p`. The class selector starts with a dot and picks every element that has that class. The id selector starts with # and picks the one element with that id. The universal selector `*` picks everything.\n\nGroup selectors with a comma to share one set of declarations. Prefer classes for styling; ids should be unique and are better kept for links and scripts.", "k": "h1 { color: navy; }              /* element */\n.card { padding: 16px; }         /* class   */\n#logo { width: 120px; }          /* id      */\n* { box-sizing: border-box; }    /* all     */\n\nh1, h2, h3 { font-family: Georgia, serif; }   /* group */", "p": ""}, {"c": 1, "t": "Combinators and attribute selectors", "x": "Combinators select by relationship. A space means any descendant, `\u003e` means a direct child, `+` means the element right after, and `~` means any later sibling.\n\nAttribute selectors match HTML attributes, for example every text input.", "k": "nav a { color: white; }            /* any link inside nav        */\nul \u003e li { margin: 4px 0; }         /* only direct children       */\nh2 + p { font-weight: 600; }       /* paragraph right after h2   */\ninput[type=\"text\"] { border: 1px solid #999; }\na[href^=\"https\"] { color: green; } /* links starting with https  */", "p": ""}, {"c": 1, "t": "Pseudo-classes and pseudo-elements", "x": "A pseudo-class selects an element in a certain state or position, written with one colon: `:hover` (mouse over), `:focus` (selected by keyboard), `:first-child`, `:nth-child(2n)`.\n\nA pseudo-element styles a part of an element, written with two colons: `::before` and `::after` insert decoration, `::first-letter` styles the first letter.", "k": "a:hover { color: crimson; }\ninput:focus { outline: 3px solid dodgerblue; }\nli:nth-child(even) { background: #f3f3f3; }\n\n.note::before { content: \"Note: \"; font-weight: bold; }\np::first-letter { font-size: 2em; }", "p": "Always style :focus as well as :hover so keyboard users can see where they are."}, {"c": 1, "t": "Specificity and the cascade", "x": "When two rules style the same property of the same element, the browser must pick one. It looks at importance, then specificity, then order. Inline styles beat ids, ids beat classes, classes beat element selectors. If specificity is equal, the rule written later wins.\n\nSome properties are inherited: a child uses its parent's `color` and `font-family` unless told otherwise. `!important` overrides everything, but it makes code very hard to change. Avoid it.", "k": "p        { color: black; }   /* weakest  */\n.intro   { color: green; }   /* stronger */\n#first   { color: blue;  }   /* stronger still */\n/* \u003cp class=\"intro\" id=\"first\"\u003e will be BLUE */\n\nbody { font-family: Arial, sans-serif; }  /* inherited by children */", "p": "Keep selectors short and flat. If you keep needing !important, the structure of your CSS needs fixing."}, {"c": 2, "t": "Everything is a box", "x": "Every HTML element is drawn as a rectangular box. From the inside out, a box has: content, padding (space inside the border), border, and margin (space outside the border).\n\nOpen DevTools, select an element and look at the box diagram on the Computed tab. It shows each layer with its size in pixels. Understanding this diagram solves most layout problems.", "k": "/* content  -\u003e the text or image itself\n   padding  -\u003e breathing room inside the border\n   border   -\u003e the edge\n   margin   -\u003e distance to neighbours */\n\n.box {\n  padding: 20px;\n  border: 2px solid #333;\n  margin: 30px;\n}", "p": ""}, {"c": 2, "t": "Padding and margin", "x": "Padding and margin accept one to four values. One value applies to all sides. Two values mean top-bottom then left-right. Three mean top, left-right, bottom. Four go clockwise: top, right, bottom, left.\n\nA block with a fixed width and `margin: 0 auto` is centred horizontally. Vertical margins between neighbours collapse: two margins of 20px and 30px give a gap of 30px, not 50px.", "k": "p { margin: 10px; }                 /* all four sides */\np { margin: 10px 20px; }            /* top/bottom  left/right */\np { margin: 10px 20px 30px 40px; }  /* top right bottom left */\n\n.container {\n  width: 600px;\n  margin: 0 auto;                   /* centred */\n}", "p": ""}, {"c": 2, "t": "Borders, rounded corners and shadows", "x": "A border needs a width, a style and a colour. `border-radius` rounds the corners, and `50%` on a square makes a circle. `box-shadow` adds depth: horizontal offset, vertical offset, blur, then colour.\n\nKeep shadows soft. A subtle shadow looks professional; a heavy black one looks dated.", "k": ".card {\n  border: 1px solid #ddd;\n  border-radius: 12px;\n  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);\n}\n\n.avatar {\n  width: 80px;\n  height: 80px;\n  border-radius: 50%;     /* circle */\n}", "p": ""}, {"c": 2, "t": "Width, height and box-sizing", "x": "By default `width` sets only the content. Padding and border are added on top, so a 300px box with 20px padding becomes 340px wide, which surprises almost everyone.\n\nFix this with `box-sizing: border-box`, which makes width include padding and border. Most developers put one reset at the top of every stylesheet.", "k": "*, *::before, *::after {\n  box-sizing: border-box;\n}\n\n.box {\n  width: 300px;      /* stays exactly 300px */\n  padding: 20px;\n  border: 2px solid #333;\n}", "p": "Put the box-sizing reset first in every project and forget about the problem."}, {"c": 2, "t": "Overflow and min/max sizes", "x": "When content is bigger than its box, it overflows. `overflow: hidden` cuts it off, `overflow: auto` adds scrollbars only when needed, and `overflow: visible` (default) lets it spill out.\n\nUse `max-width` instead of a fixed `width` so boxes shrink on small screens. `max-width: 100%` on images stops them from breaking the page.", "k": ".panel {\n  max-width: 700px;\n  margin: 0 auto;\n}\n\n.scroll-area {\n  height: 200px;\n  overflow: auto;\n}\n\nimg { max-width: 100%; height: auto; }", "p": ""}, {"c": 2, "t": "Practice: a card", "x": "Build a book card with a cover image, a title, a short description and a button. Give the card a white background, 16px padding, 12px rounded corners, a soft shadow and a width of 280px.\n\nWhen it looks right, place three cards in a row and think about what happens when the screen is narrow. The next chapters will show you how to solve it.", "k": "\u003cdiv class=\"card\"\u003e\n  \u003cimg src=\"cover.jpg\" alt=\"Book cover\"\u003e\n  \u003ch3\u003eHTML Basics\u003c/h3\u003e\n  \u003cp\u003eLearn the structure of the web.\u003c/p\u003e\n  \u003ca class=\"btn\" href=\"#\"\u003eOpen\u003c/a\u003e\n\u003c/div\u003e\n\n.card { width: 280px; padding: 16px; background: #fff; border-radius: 12px; box-shadow: 0 6px 18px rgba(0,0,0,.1); }\n.card img { width: 100%; border-radius: 8px; }\n.btn { display: inline-block; padding: 8px 16px; background: #4a55b5; color: #fff; border-radius: 6px; text-decoration: none; }", "p": ""}, {"c": 3, "t": "Colour formats", "x": "CSS offers several ways to write a colour. Names such as `tomato`, hex codes like `#4a55b5`, `rgb(74, 85, 181)` and `hsl(235, 42%, 51%)`. Add transparency with `rgba()`, `hsla()` or an eight-digit hex.\n\nHSL is the easiest for humans: hue is the position on the colour wheel (0 to 360), saturation is how vivid, and lightness is how bright. Changing only the lightness gives a matching lighter or darker shade.", "k": "color: tomato;\ncolor: #4a55b5;\ncolor: rgb(74 85 181);\ncolor: hsl(235 42% 51%);\nbackground: rgba(0, 0, 0, 0.5);    /* 50% see-through */\n\n/* Same colour, darker: lower the lightness */\nbackground: hsl(235 42% 35%);", "p": ""}, {"c": 3, "t": "Choosing colours with enough contrast", "x": "Text must be easy to read. The recommended contrast ratio between text and its background is at least 4.5 to 1 for normal text and 3 to 1 for large text. Light grey text on white is a very common mistake.\n\nPick one main colour, one accent and neutral greys, and reuse them. Use a free contrast checker (your browser DevTools have one built in) before you finish.", "k": "/* Good: dark text on light background */\nbody { color: #1d1d27; background: #ffffff; }\n\n/* Poor: pale grey on white, hard to read */\n.bad { color: #bbbbbb; background: #ffffff; }", "p": "Never use colour alone to show meaning (for example only red for errors). Add an icon or text too."}, {"c": 3, "t": "Fonts and text size", "x": "`font-family` takes a list. The browser uses the first font it has, so end with a generic family such as `sans-serif` or `serif`. For sizes use `rem`, which is relative to the root font size and respects the user's browser settings. `px` is fixed.\n\n`line-height` controls the space between lines; around 1.5 is comfortable for body text. `font-weight` runs from 100 to 900 (400 is normal, 700 is bold).", "k": "html { font-size: 100%; }          /* usually 16px */\n\nbody {\n  font-family: \"Inter\", Arial, sans-serif;\n  font-size: 1rem;\n  line-height: 1.6;\n}\n\nh1 { font-size: 2.5rem; font-weight: 700; }", "p": ""}, {"c": 3, "t": "Web fonts and text styling", "x": "To use a font that visitors do not have, load it from a service such as Google Fonts or host it yourself with `@font-face`. Load only the weights you really use, because every font file slows the page.\n\nOther useful text properties: `text-align`, `text-decoration`, `text-transform`, `letter-spacing` and `white-space`.", "k": "/* In your HTML \u003chead\u003e (Google Fonts) */\n\u003clink href=\"https://fonts.googleapis.com/css2?family=Inter:wght@400;700\u0026display=swap\" rel=\"stylesheet\"\u003e\n\n/* In CSS */\na { text-decoration: none; }\n.title { text-transform: uppercase; letter-spacing: 0.1em; }\n.center { text-align: center; }", "p": ""}, {"c": 3, "t": "Backgrounds and gradients", "x": "`background-color` fills a box. `background-image` places a picture or a gradient. Control the picture with `background-size` (`cover` fills the box, `contain` fits inside), `background-position` and `background-repeat`.\n\nGradients are generated by the browser, so they cost no download. `linear-gradient` blends colours along a line; `radial-gradient` blends outward from a point.", "k": ".hero {\n  background-image: url(\"images/library.jpg\");\n  background-size: cover;\n  background-position: center;\n  background-repeat: no-repeat;\n}\n\n.banner {\n  background: linear-gradient(90deg, #ff5fa2, #ff9a62);\n}", "p": ""}, {"c": 4, "t": "The display property", "x": "`display` decides how an element behaves in the flow. Block elements (div, p, h1) start on a new line and fill the width. Inline elements (span, a, strong) sit inside a line and ignore width and height. `inline-block` sits in a line but accepts width, height and vertical margins.\n\n`display: none` removes the element completely from the page. It is also how menus and tabs are hidden.", "k": "div  { display: block; }\nspan { display: inline; }\n\n.btn {\n  display: inline-block;\n  padding: 10px 18px;\n}\n\n.hidden { display: none; }", "p": ""}, {"c": 4, "t": "Position: relative and absolute", "x": "Normally elements sit in the normal flow (`position: static`). `position: relative` keeps the element in the flow but lets you nudge it with `top`, `left`, and so on. It also becomes a reference point for its children.\n\n`position: absolute` takes the element out of the flow and places it relative to the nearest ancestor that is positioned (not static). This is the classic way to put a badge on the corner of a card.", "k": ".card { position: relative; }       /* reference point */\n\n.badge {\n  position: absolute;\n  top: 10px;\n  right: 10px;\n}", "p": "If your absolute element flies to the wrong place, you probably forgot position: relative on the parent."}, {"c": 4, "t": "Fixed and sticky", "x": "`position: fixed` places an element relative to the browser window, so it stays in place while the page scrolls. It is used for chat buttons and top bars.\n\n`position: sticky` is a mix. The element scrolls normally until it reaches the offset you set (for example `top: 0`), and then sticks. It is perfect for table headers and navigation bars.", "k": "header {\n  position: sticky;\n  top: 0;\n  background: #fff;\n}\n\n.chat-button {\n  position: fixed;\n  bottom: 20px;\n  right: 20px;\n}", "p": ""}, {"c": 4, "t": "z-index and stacking", "x": "When positioned elements overlap, `z-index` decides which one is in front: a higher number is on top. It only works on positioned elements (and on flex or grid items).\n\nAvoid huge numbers like 99999. Plan a small scale instead: for example 10 for dropdowns, 100 for the header and 1000 for modals.", "k": "header { position: sticky; top: 0; z-index: 100; }\n.dropdown { position: absolute; z-index: 10; }\n.modal { position: fixed; inset: 0; z-index: 1000; }", "p": ""}, {"c": 4, "t": "Normal flow and float", "x": "Before Flexbox and Grid, developers used `float` to build layouts. It pushes an element left or right so text wraps around it. Today float is mostly used for what it was designed for: wrapping text around an image.\n\nRemember the normal flow: block elements stack from top to bottom, inline elements run left to right. Many layout bugs happen because we forget what the default flow does.", "k": "img.portrait {\n  float: left;\n  margin: 0 16px 8px 0;\n}\n\n.clear { clear: both; }", "p": "Do not build whole page layouts with float. Use Flexbox or Grid, which you will learn next."}, {"c": 4, "t": "Practice: sticky header and hero", "x": "Create a page with a sticky header, a hero section with a background image and centred text, and four content sections. Add a small 'New' badge in the corner of one card using absolute positioning.\n\nScroll the page and check that the header stays at the top, nothing overlaps by mistake and the badge stays on its card.", "k": "header { position: sticky; top: 0; z-index: 100; background: #111; color: #fff; padding: 14px 24px; }\n.hero { min-height: 60vh; display: grid; place-items: center; background: url(hero.jpg) center / cover; color: #fff; }\n.card { position: relative; }\n.card .badge { position: absolute; top: 8px; right: 8px; }", "p": ""}, {"c": 5, "t": "Flex container basics", "x": "Flexbox lays out items in one direction, a row or a column. Add `display: flex` to the parent (the container) and its children (the items) line up in a row.\n\nFlexbox has two axes. The main axis runs in the direction of `flex-direction` (row by default); the cross axis runs across it. Almost every flex property refers to one of these two axes.", "k": ".menu {\n  display: flex;\n  flex-direction: row;      /* default; use column to stack */\n}\n\n/* \u003cdiv class=\"menu\"\u003e\u003ca\u003eHome\u003c/a\u003e\u003ca\u003eBooks\u003c/a\u003e\u003ca\u003eContact\u003c/a\u003e\u003c/div\u003e */", "p": ""}, {"c": 5, "t": "justify-content and align-items", "x": "`justify-content` spreads items along the main axis: `flex-start`, `center`, `flex-end`, `space-between`, `space-around`, `space-evenly`.\n\n`align-items` aligns them on the cross axis: `stretch` (default), `flex-start`, `center`, `flex-end`. Together they solve the old problem of centring something both ways.", "k": ".bar {\n  display: flex;\n  justify-content: space-between;   /* logo left, links right */\n  align-items: center;              /* vertically centred */\n  height: 64px;\n}\n\n.perfect-centre {\n  display: flex;\n  justify-content: center;\n  align-items: center;\n  min-height: 100vh;\n}", "p": ""}, {"c": 5, "t": "Wrapping and gaps", "x": "By default flex items try to fit on one line and shrink. Add `flex-wrap: wrap` to let them drop to a new line when there is no room.\n\nUse `gap` to add space between items. It is much cleaner than margins, because it only adds space between items, never before the first or after the last one.", "k": ".tags {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 8px 12px;       /* row-gap column-gap */\n}", "p": ""}, {"c": 5, "t": "Flex items: grow, shrink and basis", "x": "Items can be told how to share space. `flex-grow` says how much of the free space an item takes, `flex-shrink` says how much it gives up when space is short, and `flex-basis` is its starting size.\n\nThe shorthand `flex: 1` makes items share space equally. `align-self` overrides alignment for one item and `order` changes the visual order.", "k": ".row { display: flex; gap: 16px; }\n.row .sidebar { flex: 0 0 240px; }   /* fixed 240px  */\n.row .content { flex: 1; }           /* takes the rest */\n\n.item-last { align-self: flex-end; }", "p": ""}, {"c": 5, "t": "Common flexbox patterns", "x": "Four patterns cover most needs. A navigation bar (space-between), perfect centring (justify and align centre), a row of equal cards (flex: 1 with wrap), and a sticky footer, where the main area grows to push the footer down.\n\nFor the sticky footer make the body a column flex container with a minimum height of the screen, and give `main` `flex: 1`.", "k": "/* sticky footer */\nbody {\n  min-height: 100vh;\n  display: flex;\n  flex-direction: column;\n}\nmain { flex: 1; }\n\n/* equal cards */\n.cards { display: flex; flex-wrap: wrap; gap: 20px; }\n.cards .card { flex: 1 1 240px; }", "p": ""}, {"c": 5, "t": "Practice: a navigation bar", "x": "Build a navigation bar with the library name on the left and four links on the right. Make it a flex container, centre the items vertically and add a gap between links. Add a hover colour change.\n\nThen make the bar wrap or stack on narrow screens. You will finish this with a media query in the responsive chapter.", "k": "\u003cheader class=\"nav\"\u003e\n  \u003ca class=\"brand\" href=\"/\"\u003eNarayan Library\u003c/a\u003e\n  \u003cnav class=\"links\"\u003e\u003ca href=\"#\"\u003eBooks\u003c/a\u003e\u003ca href=\"#\"\u003ePaths\u003c/a\u003e\u003ca href=\"#\"\u003eAbout\u003c/a\u003e\u003ca href=\"#\"\u003eContact\u003c/a\u003e\u003c/nav\u003e\n\u003c/header\u003e\n\n.nav { display: flex; justify-content: space-between; align-items: center; padding: 14px 24px; }\n.links { display: flex; gap: 20px; }\n.links a:hover { color: crimson; }", "p": ""}, {"c": 6, "t": "Grid basics", "x": "Grid lays out items in rows and columns at the same time. Add `display: grid` to the parent and define columns with `grid-template-columns`.\n\nThe `fr` unit means a fraction of the free space: `1fr 2fr` makes the second column twice as wide as the first. `gap` adds space between rows and columns.", "k": ".layout {\n  display: grid;\n  grid-template-columns: 1fr 2fr 1fr;\n  gap: 20px;\n}", "p": ""}, {"c": 6, "t": "repeat, minmax and auto-fit", "x": "`repeat(3, 1fr)` is a short way to write three equal columns. `minmax(200px, 1fr)` says a column is at least 200px and at most one share of the space.\n\nCombine them with `auto-fit` and you get a responsive grid with no media queries: as many columns as fit, each at least 200px wide. Many card galleries are built with this one line.", "k": ".gallery {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));\n  gap: 24px;\n}", "p": "Learn this single pattern first. It gives you a responsive card grid in one line."}, {"c": 6, "t": "Placing items on the grid", "x": "Grid lines are numbered from 1. An item can be told where to start and end, or how many cells to span.\n\n`grid-column: 1 / 3` starts at line 1 and ends at line 3 (two columns). `grid-column: span 2` means 'take two columns wherever you are'. The same works for rows.", "k": ".feature { grid-column: span 2; grid-row: span 2; }\n\n.wide { grid-column: 1 / -1; }    /* from first line to last line */", "p": ""}, {"c": 6, "t": "Template areas for page layouts", "x": "Template areas let you draw the layout with names. Give each section a `grid-area` name, then write the layout as a picture of strings.\n\nChanging the layout for mobile is then just redrawing the picture inside a media query.", "k": ".page {\n  display: grid;\n  grid-template-columns: 220px 1fr;\n  grid-template-areas:\n    \"header  header\"\n    \"sidebar main\"\n    \"footer  footer\";\n  min-height: 100vh;\n}\nheader  { grid-area: header; }\naside   { grid-area: sidebar; }\nmain    { grid-area: main; }\nfooter  { grid-area: footer; }", "p": ""}, {"c": 6, "t": "Flexbox or Grid?", "x": "Flexbox is one-dimensional: a row or a column. Use it for components such as navigation bars, button groups and aligning things inside a card. Grid is two-dimensional: rows and columns together. Use it for the overall page layout and for galleries.\n\nThey work well together. A common structure is a Grid for the page, and Flexbox inside each card or header. When in doubt, ask: am I laying out a line of things, or a table of things?", "k": "/* Grid for the page, Flex inside the header */\n.page   { display: grid; grid-template-columns: 1fr; }\nheader  { display: flex; justify-content: space-between; align-items: center; }", "p": ""}, {"c": 7, "t": "Mobile first and the viewport", "x": "More than half of web visitors use a phone. Mobile first means you write the CSS for the small screen first, and then add rules for bigger screens. It keeps your base code simple.\n\nFor any of this to work the HTML must contain the viewport meta tag. Without it, phones pretend to be wide desktops and shrink your page.", "k": "\u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1\"\u003e", "p": "Test on a real phone as well as in DevTools. Real fingers and real network speeds find problems emulators miss."}, {"c": 7, "t": "Media queries", "x": "A media query applies CSS only when a condition is true, usually the screen width. With mobile first you use `min-width`: the rules apply from that width and up.\n\nChoose breakpoints where your design breaks, not for specific devices. Common starting points are around 600px, 900px and 1200px.", "k": ".cards { display: grid; grid-template-columns: 1fr; gap: 16px; }\n\n@media (min-width: 600px) {\n  .cards { grid-template-columns: repeat(2, 1fr); }\n}\n\n@media (min-width: 900px) {\n  .cards { grid-template-columns: repeat(4, 1fr); }\n}", "p": ""}, {"c": 7, "t": "Fluid units", "x": "Percentages (`%`) are relative to the parent. `vw` and `vh` are 1% of the viewport width and height. `rem` is relative to the root font size. Fluid sizes adapt to every screen smoothly.\n\n`clamp(min, preferred, max)` is excellent for text: it grows with the screen but never gets smaller or larger than your limits.", "k": "h1 { font-size: clamp(1.8rem, 5vw, 3.5rem); }\n\n.container {\n  width: min(100% - 2rem, 1100px);\n  margin-inline: auto;\n}\n\n.hero { min-height: 70vh; }", "p": ""}, {"c": 7, "t": "Responsive images and media", "x": "Make images flexible with `max-width: 100%` and `height: auto`. For pictures that must fill a box without stretching use `object-fit: cover`. Videos and embedded frames can keep their shape with `aspect-ratio`.\n\nAvoid sending giant images to phones. Use `srcset` in HTML so each device downloads the right size.", "k": "img { max-width: 100%; height: auto; }\n\n.thumb {\n  width: 100%;\n  aspect-ratio: 16 / 9;\n  object-fit: cover;\n}\n\niframe.video { width: 100%; aspect-ratio: 16 / 9; border: 0; }", "p": ""}, {"c": 7, "t": "Practice: make it responsive", "x": "Take the navigation bar from the Flexbox chapter and the card grid from the Grid chapter and make them work from 320px up to a wide desktop.\n\nOpen DevTools, turn on the device toolbar (Ctrl+Shift+M), and drag the width slowly. At every size check: no sideways scrolling, text is readable, buttons are easy to tap (about 44px tall) and images never overflow.", "k": "@media (max-width: 700px) {\n  .nav { flex-direction: column; gap: 10px; }\n  .links { flex-wrap: wrap; justify-content: center; }\n}\n\nhtml, body { overflow-x: hidden; }   /* only as last resort */", "p": "Sideways scrolling on a phone almost always means something has a fixed width that is wider than the screen."}, {"c": 8, "t": "Transitions", "x": "A transition makes a change happen gradually instead of instantly. You set which property to animate, for how long, and with what easing. Put it on the normal state, so it works both ways.\n\nTypical use: hover and focus effects on buttons, links and cards.", "k": ".btn {\n  background: #4a55b5;\n  transition: background 0.3s ease, transform 0.3s ease;\n}\n.btn:hover {\n  background: #2f3a8f;\n  transform: translateY(-2px);\n}", "p": ""}, {"c": 8, "t": "Transforms", "x": "`transform` moves, resizes, rotates or skews an element without disturbing the layout around it. The main functions are `translate`, `scale`, `rotate` and `skew`. You can combine several in one line.\n\n`transform-origin` sets the point the change happens around, for example the corner or the centre.", "k": ".card:hover { transform: scale(1.04) rotate(-1deg); }\n.arrow { transform: translateX(10px); }\n.menu-icon { transform-origin: left center; }", "p": ""}, {"c": 8, "t": "Keyframe animations", "x": "Transitions go from one state to another. Keyframes let you describe a whole sequence. Define it with `@keyframes`, then attach it to an element with the `animation` properties: name, duration, timing, delay, iteration count and direction.\n\nLoops, bounces, fades-in on page load and loading spinners all use keyframes.", "k": "@keyframes fade-up {\n  from { opacity: 0; transform: translateY(20px); }\n  to   { opacity: 1; transform: translateY(0); }\n}\n\n.reveal {\n  animation: fade-up 0.8s ease both;\n}\n\n.spinner { animation: spin 1s linear infinite; }\n@keyframes spin { to { transform: rotate(360deg); } }", "p": ""}, {"c": 8, "t": "Performance and motion safety", "x": "Animate `transform` and `opacity` whenever you can. The browser can do these on the graphics card, so they stay smooth. Animating width, height, top or margin forces the browser to recalculate the whole layout and can feel jerky.\n\nSome people get dizzy or distracted from motion. They can switch on 'reduce motion' in their system. Respect that with a media query.", "k": "@media (prefers-reduced-motion: reduce) {\n  * {\n    animation: none !important;\n    transition: none !important;\n  }\n}", "p": "Do not animate everything. A few meaningful movements feel polished; too many feel noisy."}, {"c": 8, "t": "Practice: button and loader", "x": "Create a button that lifts on hover, shrinks slightly when pressed (`:active`) and shows a visible focus ring. Then build a loading spinner using a bordered circle and a rotating keyframe animation.\n\nFinally, add the reduced-motion rule so the page behaves for everyone.", "k": ".btn:active { transform: scale(0.97); }\n.btn:focus-visible { outline: 3px solid #7aa2ff; outline-offset: 3px; }\n\n.loader {\n  width: 36px; height: 36px;\n  border: 4px solid #ddd;\n  border-top-color: #4a55b5;\n  border-radius: 50%;\n  animation: spin 0.9s linear infinite;\n}", "p": ""}, {"c": 9, "t": "Custom properties (CSS variables)", "x": "Custom properties store a value once and reuse it everywhere. Their names start with two dashes and you read them with `var()`. Define them on `:root` to make them global.\n\nChange a variable and everything that uses it updates. This is how dark mode, themes and design systems are built, including the Light and Dark button on this very website.", "k": ":root {\n  --brand: #4a55b5;\n  --radius: 12px;\n  --bg: #ffffff;\n  --text: #1d1d27;\n}\n\nbody.dark {\n  --bg: #090912;\n  --text: #f3f1ff;\n}\n\nbody { background: var(--bg); color: var(--text); }\n.btn { background: var(--brand); border-radius: var(--radius); }", "p": ""}, {"c": 9, "t": "calc, min, max, clamp and aspect-ratio", "x": "`calc()` does arithmetic and can mix units, for example `calc(100% - 80px)`. `min()` and `max()` pick the smaller or larger value, and `clamp()` limits a value between two bounds.\n\n`aspect-ratio` keeps a box in proportion without any padding tricks, great for video and card thumbnails.", "k": ".sidebar-main { width: calc(100% - 260px); }\n.container { width: min(1100px, 92%); margin-inline: auto; }\nh1 { font-size: clamp(2rem, 6vw, 4rem); }\n.thumb { aspect-ratio: 4 / 3; }", "p": ""}, {"c": 9, "t": "Modern selectors and nesting", "x": "CSS keeps getting stronger. Native nesting lets you write child rules inside the parent, like in Sass. `:is()` shortens long selector lists. `:where()` does the same with zero specificity. `:has()` selects a parent based on what it contains.\n\nCheck browser support on a site such as caniuse.com before relying on a new feature, and give older browsers a sensible fallback.", "k": ".card {\n  padding: 16px;\n\n  \u0026 h3 { margin: 0 0 8px; }\n  \u0026:hover { box-shadow: 0 8px 24px rgba(0,0,0,.15); }\n}\n\n:is(h1, h2, h3) { line-height: 1.2; }\n.card:has(img) { padding: 0; }     /* only cards that contain an image */", "p": ""}, {"c": 9, "t": "Organising your CSS", "x": "As a site grows, tidy CSS saves hours. Start with a small reset, then base styles for body, headings and links, then reusable components such as buttons and cards, then layout, and last any page-specific rules.\n\nName classes by purpose, not appearance: `.btn-primary`, not `.blue-button`. A popular convention is BEM (block, element, modifier), for example `card__title` and `card--featured`. Keep selectors short and never use `!important` to win an argument.", "k": "/* 1. reset      */ *, *::before, *::after { box-sizing: border-box; margin: 0; }\n/* 2. base       */ body { font-family: system-ui, sans-serif; line-height: 1.6; }\n/* 3. components */ .card { }  .card__title { }  .card--featured { }\n/* 4. layout     */ .container { }  .grid { }\n/* 5. utilities  */ .visually-hidden { }", "p": ""}, {"c": 9, "t": "Summary and next steps", "x": "You have covered the whole foundation of CSS: selectors and specificity, the box model, colour and type, display and positioning, Flexbox, Grid, responsive design, transitions and animation, and modern features such as variables.\n\nWhat to do next: rebuild a real landing page from a screenshot, using only HTML and CSS; test it on your phone and on a laptop; and run Lighthouse in DevTools. After that, learn JavaScript to make pages interactive, and Tailwind CSS if you want a faster, utility-based way of writing styles.\n\nFinal exercise: build a three-section website for a library (hero, book cards, contact) that works from a 320px phone to a wide laptop. Congratulations on finishing the book!", "k": "", "p": "Keep practising a little every day. Copying designs you admire is one of the quickest ways to learn CSS."}]}};
+
+/* What is inside each book (edit freely) */
+const DETAILS = {
+ "HTML": {
+  "level": "Beginner",
+  "time": "2–3 weeks",
+  "prereq": "None",
+  "chapters": [
+   "How the web works and your first page",
+   "Text, headings, paragraphs and links",
+   "Images, audio and video",
+   "Lists and tables",
+   "Forms and input types",
+   "Semantic layout: header, nav, main, footer",
+   "Accessibility basics: alt text, labels, ARIA",
+   "SEO basics and putting a site online"
+  ],
+  "outcome": "Build a clean multi-page static website from scratch.",
+  "note": null
+ },
+ "Linux": {
+  "level": "Beginner",
+  "time": "3–4 weeks",
+  "prereq": "None",
+  "chapters": [
+   "Installing Linux and the terminal basics",
+   "The file system and moving around",
+   "Files, folders and permissions",
+   "Users and groups",
+   "Text tools: grep, sed, awk and pipes",
+   "Processes and services (systemd)",
+   "Package management",
+   "Networking and SSH",
+   "Shell scripting and cron jobs"
+  ],
+  "outcome": "Manage a Linux server from the command line and automate tasks with scripts.",
+  "note": "Practise on a virtual machine or a test server first, not on a live server."
+ },
+ "Python": {
+  "level": "Beginner",
+  "time": "4–6 weeks",
+  "prereq": "None",
+  "chapters": [
+   "Variables, data types and input",
+   "Conditions and loops",
+   "Functions",
+   "Lists, tuples, dictionaries and sets",
+   "Files and exception handling",
+   "Object-oriented programming",
+   "Modules, pip and virtual environments",
+   "Working with JSON and web APIs",
+   "Automation scripts"
+  ],
+  "outcome": "Write automation scripts and small applications.",
+  "note": null
+ },
+ "Java": {
+  "level": "Beginner to Intermediate",
+  "time": "8–10 weeks",
+  "prereq": "Basic programming idea helps",
+  "chapters": [
+   "Installing the JDK and Java syntax",
+   "Data types, operators and control flow",
+   "Classes, objects and inheritance",
+   "Interfaces, abstract classes and polymorphism",
+   "Collections: List, Set and Map",
+   "Exceptions and file I/O",
+   "Generics, lambdas and streams",
+   "Multithreading basics",
+   "JDBC: connecting to a database"
+  ],
+  "outcome": "Build console and backend applications, and get ready for Spring Boot.",
+  "note": null
+ },
+ "PHP": {
+  "level": "Beginner",
+  "time": "4–6 weeks",
+  "prereq": "HTML",
+  "chapters": [
+   "PHP syntax and running a local server",
+   "Arrays and functions",
+   "Forms: GET and POST",
+   "Sessions and cookies",
+   "File uploads",
+   "MySQL with PDO",
+   "Object-oriented PHP",
+   "Building a small REST API",
+   "Security: prepared statements and password hashing"
+  ],
+  "outcome": "Build a login system and a CRUD website.",
+  "note": "Use a test database while learning. Never keep real user data on a practice system."
+ },
+ "JavaScript": {
+  "level": "Beginner",
+  "time": "6–8 weeks",
+  "prereq": "HTML and CSS",
+  "chapters": [
+   "Variables, types and operators",
+   "Functions and scope",
+   "Arrays and objects",
+   "The DOM and events",
+   "Modern ES6+: arrow functions, destructuring, modules",
+   "Asynchronous code: callbacks, promises, async/await",
+   "Fetch API and JSON",
+   "Error handling and debugging",
+   "Browser storage"
+  ],
+  "outcome": "Build interactive web apps such as a to-do list or a weather app using an API.",
+  "note": null
+ },
+ "MySQL": {
+  "level": "Beginner",
+  "time": "3–4 weeks",
+  "prereq": "None",
+  "chapters": [
+   "Database basics and installation",
+   "Creating tables and choosing data types",
+   "SELECT, WHERE and ORDER BY",
+   "JOINs",
+   "GROUP BY and aggregate functions",
+   "Subqueries",
+   "Indexes and query performance (EXPLAIN)",
+   "Transactions",
+   "Users, privileges and backups"
+  ],
+  "outcome": "Design a database and write reports with SQL.",
+  "note": "Start with read-only SELECT queries. Run INSERT, UPDATE or DELETE only on a test database, after taking a backup."
+ },
+ "CSS": {
+  "level": "Beginner",
+  "time": "3–4 weeks",
+  "prereq": "HTML",
+  "chapters": [
+   "Selectors and specificity",
+   "The box model",
+   "Colours, fonts and backgrounds",
+   "Display and positioning",
+   "Flexbox",
+   "Grid",
+   "Responsive design and media queries",
+   "Transitions and animations",
+   "CSS variables and modern features"
+  ],
+  "outcome": "Create responsive, good-looking page layouts.",
+  "note": null
+ },
+ "Cyber Security": {
+  "level": "Beginner to Intermediate",
+  "time": "6–8 weeks",
+  "prereq": "Basic networking helps",
+  "chapters": [
+   "The CIA triad and common threats",
+   "Networks and firewalls",
+   "Cryptography: hashing, encryption and TLS",
+   "Passwords, authentication and MFA",
+   "Web security and the OWASP Top 10",
+   "Secure coding habits",
+   "Malware and phishing awareness",
+   "Logging, monitoring and incident response",
+   "Ethical hacking, law and ethics"
+  ],
+  "outcome": "Spot common vulnerabilities and make an application safer.",
+  "note": "Test only systems you own or have written permission to test."
+ },
+ "REST APIs": {
+  "level": "Intermediate",
+  "time": "3–4 weeks",
+  "prereq": "One backend language and HTTP basics",
+  "chapters": [
+   "HTTP basics",
+   "Resources and URL design",
+   "HTTP methods (GET, POST, PUT, PATCH, DELETE)",
+   "Status codes",
+   "JSON request and response",
+   "Validation and error format",
+   "Authentication: API keys, JWT, OAuth intro",
+   "Pagination, filtering and versioning",
+   "Testing with Postman",
+   "Documenting with OpenAPI / Swagger"
+  ],
+  "outcome": "Design, build and document a clean API.",
+  "note": null
+ },
+ "Git": {
+  "level": "Beginner",
+  "time": "1–2 weeks",
+  "prereq": "None",
+  "chapters": [
+   "Installing and configuring Git",
+   "init, add and commit",
+   "Viewing history",
+   "Branches",
+   "Merging and fixing conflicts",
+   "Remotes: clone, push and pull (GitHub)",
+   "Pull requests and code review",
+   "Undoing mistakes: restore, revert, reset",
+   ".gitignore and team workflows"
+  ],
+  "outcome": "Work with a team without overwriting each other's code.",
+  "note": "Never commit passwords, API keys or customer data to a repository."
+ },
+ "AWS": {
+  "level": "Beginner to Intermediate",
+  "time": "6–8 weeks",
+  "prereq": "Basic networking and Linux help",
+  "chapters": [
+   "Cloud basics and AWS global infrastructure",
+   "IAM: users, roles and policies",
+   "EC2 virtual servers",
+   "S3 storage",
+   "VPC networking",
+   "RDS databases",
+   "Load balancing and auto scaling",
+   "Monitoring with CloudWatch",
+   "Cost management and billing alerts"
+  ],
+  "outcome": "Deploy a web application on AWS.",
+  "note": "Set a billing alarm first and never share access keys. Practise in a test account."
+ },
+ "Go": {
+  "level": "Beginner to Intermediate",
+  "time": "4–6 weeks",
+  "prereq": "Any programming language",
+  "chapters": [
+   "Installing Go and modules",
+   "Types, variables and control flow",
+   "Functions and multiple return values",
+   "Structs, methods and interfaces",
+   "Slices and maps",
+   "Error handling",
+   "Goroutines and channels",
+   "Building a web server with net/http",
+   "Testing"
+  ],
+  "outcome": "Build a fast REST API and a command-line tool.",
+  "note": null
+ },
+ "Redis": {
+  "level": "Intermediate",
+  "time": "2–3 weeks",
+  "prereq": "Basic backend knowledge",
+  "chapters": [
+   "What Redis is and installing it",
+   "Strings and keys",
+   "Expiry (TTL)",
+   "Hashes",
+   "Lists, sets and sorted sets",
+   "Caching patterns",
+   "Pub/Sub messaging",
+   "Persistence: RDB and AOF",
+   "Using Redis from an application"
+  ],
+  "outcome": "Add caching and session storage to an application.",
+  "note": "Do not expose Redis to the internet without a password and firewall rules."
+ },
+ "Node.js": {
+  "level": "Intermediate",
+  "time": "4–6 weeks",
+  "prereq": "JavaScript",
+  "chapters": [
+   "The runtime and the event loop",
+   "Modules and npm",
+   "File system and streams",
+   "Creating an HTTP server",
+   "Express: routing and middleware",
+   "Async patterns",
+   "Connecting to a database",
+   "Authentication with JWT",
+   "Environment config and deployment"
+  ],
+  "outcome": "Build a REST API with Node.js and Express.",
+  "note": null
+ },
+ "Angular": {
+  "level": "Intermediate to Advanced",
+  "time": "8–10 weeks",
+  "prereq": "HTML, JavaScript and TypeScript",
+  "chapters": [
+   "Angular CLI and project structure",
+   "Components and templates",
+   "Data binding and directives",
+   "Services and dependency injection",
+   "Routing",
+   "Forms: template-driven and reactive",
+   "HttpClient",
+   "RxJS and observables",
+   "State management and testing"
+  ],
+  "outcome": "Build a large single-page application.",
+  "note": null
+ },
+ "TypeScript": {
+  "level": "Beginner to Intermediate",
+  "time": "2–3 weeks",
+  "prereq": "JavaScript",
+  "chapters": [
+   "Why TypeScript and setting it up",
+   "Basic types",
+   "Interfaces and type aliases",
+   "Typing functions",
+   "Classes and access modifiers",
+   "Generics",
+   "Union types and narrowing",
+   "Modules and tsconfig",
+   "Using TypeScript with React and Node"
+  ],
+  "outcome": "Catch bugs before running your code and write safer JavaScript.",
+  "note": null
+ },
+ "React": {
+  "level": "Intermediate",
+  "time": "5–6 weeks",
+  "prereq": "JavaScript",
+  "chapters": [
+   "JSX and components",
+   "Props",
+   "State with useState",
+   "Events and forms",
+   "useEffect",
+   "Lists and keys",
+   "Context",
+   "Routing with React Router",
+   "Fetching data",
+   "Performance and deployment"
+  ],
+  "outcome": "Build a modern single-page web app.",
+  "note": null
+ },
+ "Docker": {
+  "level": "Intermediate",
+  "time": "2–3 weeks",
+  "prereq": "Linux basics",
+  "chapters": [
+   "Containers vs virtual machines",
+   "Installing Docker and running your first container",
+   "Images and registries",
+   "Writing a Dockerfile",
+   "Volumes",
+   "Networking",
+   "docker-compose",
+   "Environment variables and handling secrets",
+   "Best practices and image security scanning"
+  ],
+  "outcome": "Package an application into a container and run it anywhere.",
+  "note": "Never put passwords or keys inside an image."
+ },
+ "Vue": {
+  "level": "Beginner to Intermediate",
+  "time": "3–4 weeks",
+  "prereq": "HTML, CSS and JavaScript",
+  "chapters": [
+   "Project setup with Vite",
+   "Templates and directives",
+   "Reactivity: ref and reactive",
+   "Components, props and emits",
+   "Computed values and watchers",
+   "Composition API",
+   "Vue Router",
+   "State management with Pinia",
+   "Calling APIs and building for production"
+  ],
+  "outcome": "Build a single-page application with Vue.",
+  "note": null
+ },
+ "Spring Boot": {
+  "level": "Intermediate",
+  "time": "8–10 weeks",
+  "prereq": "Java",
+  "chapters": [
+   "Spring Initializr and project structure",
+   "Dependency injection and beans",
+   "REST controllers",
+   "Spring Data JPA and repositories",
+   "Validation and exception handling",
+   "Configuration and profiles",
+   "Connecting to MySQL",
+   "Testing",
+   "Actuator and packaging as a jar or Docker image"
+  ],
+  "outcome": "Build a production-style REST API.",
+  "note": "Keep database passwords in environment variables or a secrets manager, not in the code."
+ },
+ "Kubernetes": {
+  "level": "Advanced",
+  "time": "4–6 weeks",
+  "prereq": "Docker",
+  "chapters": [
+   "Architecture: control plane and nodes",
+   "kubectl and a local cluster (minikube or kind)",
+   "Pods",
+   "Deployments and ReplicaSets",
+   "Services and Ingress",
+   "ConfigMaps and Secrets",
+   "Volumes and persistent storage",
+   "Scaling and rolling updates",
+   "Intro to Helm"
+  ],
+  "outcome": "Run and scale containers on a cluster.",
+  "note": "Practise on a local cluster before touching a real one."
+ },
+ "Tailwind CSS": {
+  "level": "Beginner",
+  "time": "1–2 weeks",
+  "prereq": "HTML and CSS",
+  "chapters": [
+   "Installing Tailwind",
+   "Utility classes",
+   "Spacing, colours and typography",
+   "Flex and grid utilities",
+   "Responsive prefixes",
+   "State variants: hover and focus",
+   "Dark mode",
+   "Customising the config",
+   "Extracting components"
+  ],
+  "outcome": "Style a modern responsive page without writing custom CSS.",
+  "note": null
+ },
+ "Spring Security": {
+  "level": "Advanced",
+  "time": "3–4 weeks",
+  "prereq": "Spring Boot",
+  "chapters": [
+   "Authentication vs authorization",
+   "The default setup and filter chain",
+   "Users and password encoding (BCrypt)",
+   "Form login and Basic auth",
+   "JWT authentication",
+   "Roles and method-level security",
+   "CORS and CSRF",
+   "Intro to OAuth2 login",
+   "Testing secured endpoints"
+  ],
+  "outcome": "Add login and role-based access to a Spring Boot API.",
+  "note": "Never store plain-text passwords and never commit secret keys."
+ }
+};
+
+
+/* ---------- procedural cover art (SVG) ---------- */
+function motif(m, c){
+  const f = c;
+  switch(m){
+    case 'sun':        return `<circle cx="125" cy="215" r="58" fill="${f}" opacity=".9"/><path d="M0 300 Q60 260 125 285 T250 270 V360 H0Z" fill="${f}" opacity=".55"/><path d="M90 330 l8-40 l8 40z M130 330 l8-28 l8 28z" fill="${f}"/>`;
+    case 'mountain':   return `<path d="M0 300 L70 190 L110 250 L160 160 L250 300 V360 H0Z" fill="${f}" opacity=".85"/><path d="M0 330 L60 280 L120 320 L190 270 L250 325 V360 H0Z" fill="${f}"/>`;
+    case 'birds':      return [[150,230,1],[120,265,.7],[175,280,.6],[95,300,.5]].map(([x,y,s])=>`<path transform="translate(${x} ${y}) scale(${s})" d="M-30 0 Q-10-22 0 0 Q10-22 30 0 Q10-6 0 8 Q-10-6-30 0Z" fill="${f}"/>`).join('')+`<path d="M30 360 V300 M30 320 l-14-18 M30 310 l14-20 M215 360 V310 M215 325 l-12-16 M215 318 l12-18" stroke="${f}" stroke-width="3" fill="none"/>`;
+    case 'tree':       return `<path d="M125 360 V240 M125 280 l-40-45 M125 265 l45-55 M125 300 l-55-30 M125 300 l60-25" stroke="${f}" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="85" cy="232" r="14" fill="${f}" opacity=".8"/><circle cx="172" cy="208" r="18" fill="${f}" opacity=".8"/><circle cx="125" cy="228" r="22" fill="${f}" opacity=".8"/>`;
+    case 'lighthouse': return `<path d="M105 340 L115 220 H135 L145 340Z" fill="${f}"/><rect x="108" y="205" width="34" height="16" fill="${f}"/><path d="M117 205 L125 188 L133 205Z" fill="${f}"/><path d="M0 345 Q60 325 125 345 T250 340 V360 H0Z" fill="${f}" opacity=".7"/><path d="M142 212 L250 170 V250Z" fill="${f}" opacity=".18"/>`;
+    case 'moon':       return `<circle cx="125" cy="215" r="50" fill="${f}"/><circle cx="145" cy="203" r="44" fill="var(--bgc)"/><path d="M0 320 Q60 290 125 315 T250 305 V360 H0Z" fill="${f}" opacity=".6"/>`;
+    case 'waves':      return [250,280,310,340].map((y,i)=>`<path d="M0 ${y} Q31 ${y-18} 62 ${y} T125 ${y} T187 ${y} T250 ${y}" stroke="${f}" stroke-width="${4-i*.5}" fill="none" opacity="${1-i*.15}"/>`).join('')+`<circle cx="190" cy="205" r="22" fill="${f}" opacity=".85"/>`;
+    case 'temple':     return `<path d="M60 340 V260 H190 V340Z" fill="${f}" opacity=".85"/><path d="M75 260 L125 190 L175 260Z" fill="${f}"/><path d="M110 340 V290 a15 15 0 0 1 30 0 V340Z" fill="var(--bgc)"/><rect x="120" y="170" width="10" height="22" fill="${f}"/>`;
+    case 'boat':       return `<path d="M60 290 H190 L165 325 H85Z" fill="${f}"/><path d="M125 290 V210 L175 290Z" fill="${f}" opacity=".8"/><path d="M0 335 Q40 320 80 335 T160 335 T250 335 V360 H0Z" fill="${f}" opacity=".5"/>`;
+    case 'php':        return `<ellipse cx="125" cy="268" rx="82" ry="44" fill="none" stroke="${f}" stroke-width="6"/><text x="125" y="285" text-anchor="middle" font-family="sans-serif" font-weight="800" font-style="italic" font-size="52" fill="${f}">php</text>`;
+    case 'cloud':      return `<path d="M80 310 a36 36 0 0 1 4-72 a50 50 0 0 1 96 10 a32 32 0 0 1-2 62Z" fill="${f}"/><path d="M60 335 Q125 355 190 335" stroke="${f}" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+    case 'angular':    return `<path d="M125 205 L190 228 L180 305 L125 335 L70 305 L60 228Z" fill="${f}"/><path d="M125 228 L160 305 H146 L138 285 H112 L104 305 H90Z M118 270 H132 L125 250Z" fill="var(--bgc)" fill-rule="evenodd"/>`;
+    case 'go':         return `<text x="125" y="300" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="96" fill="${f}">GO</text><path d="M30 235 H78 M18 255 H66 M38 275 H70" stroke="${f}" stroke-width="6" stroke-linecap="round"/>`;
+    case 'redis':      return [0,1,2].map(i=>`<path d="M60 ${300-i*34} L125 ${278-i*34} L190 ${300-i*34} L125 ${322-i*34}Z" fill="${f}" opacity="${1-i*.25}"/>`).join('')+`<path d="M60 266 V300 M190 266 V300" stroke="${f}" stroke-width="3" opacity=".6"/>`;
+    case 'vue':        return `<path d="M60 220 H92 L125 280 L158 220 H190 L125 335Z" fill="${f}"/><path d="M92 220 H125 L158 220 L125 280Z" fill="var(--bgc)" opacity=".0"/><path d="M92 220 L125 280 L158 220 H140 L125 246 L110 220Z" fill="var(--bgc)" opacity=".85"/>`;
+    case 'flower':     return `<g transform="translate(125 245)">${[0,60,120,180,240,300].map(a=>`<ellipse rx="14" ry="34" cy="-30" transform="rotate(${a})" fill="${f}" opacity=".9"/>`).join('')}<circle r="14" fill="var(--bgc)"/></g><path d="M125 285 V360" stroke="${f}" stroke-width="4"/>`;
+    case 'code':       return `<text x="125" y="300" text-anchor="middle" font-family="monospace" font-weight="700" font-size="92" fill="${f}">&lt;/&gt;</text>`;
+    case 'braces':     return `<text x="125" y="305" text-anchor="middle" font-family="monospace" font-weight="700" font-size="110" fill="${f}">{ }</text>`;
+    case 'terminal':   return `<rect x="45" y="205" width="160" height="110" rx="8" fill="none" stroke="${f}" stroke-width="5"/><text x="62" y="272" font-family="monospace" font-weight="700" font-size="48" fill="${f}">&gt;_</text>`;
+    case 'cup':        return `<path d="M70 235 H170 V285 a38 38 0 0 1-38 38 H108 a38 38 0 0 1-38-38Z" fill="${f}"/><path d="M170 248 h16 a18 18 0 0 1 0 36 h-16" fill="none" stroke="${f}" stroke-width="9"/><path d="M95 220 q-10-14 0-28 M120 220 q-10-14 0-28 M145 220 q-10-14 0-28" stroke="${f}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+    case 'atom':       return `<g transform="translate(125 268)" fill="none" stroke="${f}" stroke-width="5">${[0,60,120].map(a=>`<ellipse rx="70" ry="26" transform="rotate(${a})"/>`).join('')}<circle r="10" fill="${f}"/></g>`;
+    case 'cube':       return [0,1,2].flatMap(r=>[0,1,2].map(c=>`<rect x="${58+c*44}" y="${210+r*40}" width="38" height="34" rx="3" fill="${f}" opacity="${(r*3+c)%2?.55:1}"/>`)).join('');
+    case 'shield':     return `<path d="M125 205 L185 228 V275 C185 308 160 330 125 342 C90 330 65 308 65 275 V228Z" fill="${f}"/><circle cx="125" cy="265" r="12" fill="var(--bgc)"/><rect x="121" y="268" width="8" height="26" rx="3" fill="var(--bgc)"/>`;
+    case 'db':         return `<g fill="${f}"><ellipse cx="125" cy="222" rx="58" ry="16"/><path d="M67 222 V318 a58 16 0 0 0 116 0 V222 a58 16 0 0 1-116 0Z" opacity=".85"/></g><path d="M67 256 a58 16 0 0 0 116 0 M67 288 a58 16 0 0 0 116 0" stroke="var(--bgc)" stroke-width="3" fill="none"/>`;
+    case 'branch':     return `<g stroke="${f}" stroke-width="6" fill="none"><path d="M90 215 V325 M90 255 C90 285 160 270 160 240"/></g><g fill="${f}"><circle cx="90" cy="215" r="14"/><circle cx="90" cy="325" r="14"/><circle cx="160" cy="240" r="14"/></g>`;
+    case 'leaf':       return `<path d="M70 320 C60 230 130 195 195 205 C200 270 160 325 70 320Z" fill="${f}"/><path d="M70 320 C100 280 130 250 170 225" stroke="var(--bgc)" stroke-width="4" fill="none"/>`;
+  }
+  return '';
+}
+function coverSVG(b){
+  const lines = b.title.toUpperCase().replace(/^THE /,'THE|').split('|').flatMap(s=>s.length>11?s.split(' '):[s]);
+  const txt = lines.map((l,i)=>`<text x="125" y="${74+i*24}" text-anchor="middle" font-family="Libre Baskerville,serif" font-weight="700" font-size="${lines.length>2?21:25}" fill="${b.c2}">${l}</text>`).join('');
+  const id = 'g'+Math.random().toString(36).slice(2,7);
+  return `<svg viewBox="0 0 250 360" preserveAspectRatio="none" style="--bgc:${b.c1}">
+    <defs><filter id="${id}"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .22 0"/></filter></defs>
+    <rect width="250" height="360" fill="${b.c1}"/>
+    <rect x="9" y="9" width="232" height="342" fill="none" stroke="${b.c2}" stroke-width="1" opacity=".5"/>
+    <text x="125" y="34" text-anchor="middle" font-family="Inter" font-size="7.5" letter-spacing="2.2" fill="${b.c2}" opacity=".85">${b.author.toUpperCase()}</text>
+    ${txt}${motif(b.motif,b.c2)}
+    <text x="125" y="350" text-anchor="middle" font-family="Inter" font-size="7" letter-spacing="2.5" fill="${b.c2}" opacity=".8">NARAYAN LIBRARY</text>
+    <rect width="250" height="360" filter="url(#${id})"/>
+    <rect width="250" height="360" fill="url(#none)"/>
+  </svg>`;
+}
+function spineHTML(b){
+  return `<div class="spine face" style="background:${b.c1};color:${b.c2}">
+    <svg class="m" viewBox="0 0 250 80" preserveAspectRatio="xMidYMid slice" style="--bgc:${b.c1}"><g transform="translate(0 -230) ">${motif(b.motif,b.c2)}</g></svg>
+    <div class="t" style="font-size:${b.title.length>16?11:13}px">${b.title}</div>
+    <div class="a">${b.author.split(' ').pop()}</div>
+    <div class="logo">NL</div>
+  </div>`;
+}
+
+/* ---------- build shelf ---------- */
+const stage = document.getElementById('stage');
+const COVER_W = 250, COVER_H = 360, SPINE_W = 52, SPINE_H = 340;
+const els = BOOKS.map((b,i)=>{
+  const d = document.createElement('div');
+  d.className = 'book'; d.style.setProperty('--glow', b.c2==='#ffffff'||b.c2==='#fff3ea'?b.c1:b.c2);
+  d.innerHTML = `<div class="cover face">${coverSVG(b)}</div>${spineHTML(b)}`;
+  d.addEventListener('click',()=>{ if(i===Math.round(pos)) openDetail(i); else goTo(i); });
+  stage.appendChild(d);
+  return d;
+});
+
+let pos = 0, target = 0, unit = 1;
+function clampIdx(i){ return Math.max(0, Math.min(N-1, i)); }
+function goTo(i){ target = clampIdx(i); }
+
+function layout(){
+  for(let i=0;i<N;i++){
+    const d = i - pos, ad = Math.abs(d), s = Math.sign(d)||1;
+    const el = els[i];
+    if(ad > 11){ el.style.display='none'; continue; }
+    el.style.display='block';
+    const t = Math.min(ad,1);                          // 0 = cover, 1 = spine
+    const m = Math.max(0, ad-1);
+    const k = .935;                                    // shrink per step
+    const sc = Math.pow(k, m);
+    const w = COVER_W + (SPINE_W-COVER_W)*t;
+    const h = COVER_H + (SPINE_H-COVER_H)*t;
+    const firstGap = (COVER_W/2 + SPINE_W/2 + 14);
+    const x = s * ( t*firstGap + 66*(1-Math.pow(k,m))/(-Math.log(k)) );
+    const rot = -s * t * 14;
+    const z = -ad*18;
+    el.style.width = w+'px'; el.style.height = h+'px';
+    el.style.marginLeft = (-w/2)+'px'; el.style.marginTop = (-h/2)+'px';
+    el.style.transform = `translate3d(${x*unit}px,0,${z}px) scale(${sc*unit}) rotateY(${rot}deg)`;
+    el.style.zIndex = 100-Math.round(ad*2);
+    const cv = el.querySelector('.cover'), sp = el.querySelector('.spine');
+    cv.style.opacity = Math.max(0,1-t*1.6); cv.style.transform = `scaleX(${1})`;
+    sp.style.opacity = Math.min(1, Math.max(0,(t-.35)*1.6));
+    el.style.filter = ad>1 ? `brightness(${Math.max(.72,1-ad*.035)})` : 'none';
+  }
+}
+function fit(){
+  unit = Math.min(innerWidth/1080, innerHeight/700, 1.5);
+  if(innerWidth<700) unit = Math.min(innerWidth/470, innerHeight/760);
+}
+
+/* ---------- caption + timeline ---------- */
+const ttl = document.getElementById('ttl'), alt = document.getElementById('alt'), ymeta = document.getElementById('ymeta');
+const dot = document.getElementById('dot'), tl = document.getElementById('timeline');
+const Y0 = 1990, Y1 = 2025;
+const pct = y => (y-Y0)/(Y1-Y0)*100;
+for(let y=1990;y<=2020;y+=5){
+  const t=document.createElement('div');t.className='tick';t.style.left=pct(y)+'%';t.innerHTML=`<span>${y}</span>`;tl.appendChild(t);
+}
+BOOKS.forEach((b,i)=>{
+  const h=document.createElement('button');h.className='hit';h.style.left=pct(b.year)+'%';h.title=b.title+' ('+b.year+')';
+  h.addEventListener('click',()=>goTo(i));tl.appendChild(h);
+});
+let shown = -1;
+function updateCaption(){
+  const i = clampIdx(Math.round(pos));
+  if(i===shown) return;
+  shown = i;
+  ttl.classList.add('swap');
+  setTimeout(()=>{
+    const b = BOOKS[i];
+    ttl.textContent = b.title;
+    alt.textContent = b.author;
+    ymeta.textContent = 'Since '+b.year+' — '+b.genre;
+    ttl.classList.remove('swap');
+  },160);
+  dot.style.left = pct(BOOKS[i].year)+'%';
+}
+
+/* ---------- detail ---------- */
+const detail = document.getElementById('detail');
+let current = 0;
+function openDetail(i){
+  const b = BOOKS[i]; current = i;
+  dEye.textContent = b.author.toUpperCase()+' / NARAYAN LIBRARY';
+  dTitle.innerHTML = b.title.replace(/^(The) /,'$1 ').replace(/ ([^ ]+)$/,'<br>$1');
+  dMeta.textContent = `First released ${b.year} / ${b.genre}`;
+  dText.textContent = b.desc;
+  dBy.textContent = 'Narayan Library — '+b.genre+' section.';
+  dTags.innerHTML = `<span class="ok">${b.genre}</span>${b.author!==b.genre?`<span>${b.author}</span>`:''}`;
+  dCover.innerHTML = coverSVG(b); dCover.style.setProperty('--glow', b.c2);
+  const D = DETAILS[b.title];
+  if(D){
+    dFacts.innerHTML = `<div><small>Level</small><b>${D.level}</b></div><div><small>Time to learn</small><b>${D.time}</b></div><div><small>Before you start</small><b>${D.prereq}</b></div>`;
+    dChap.innerHTML = D.chapters.map(c=>`<li>${c}</li>`).join('');
+    dOut.textContent = D.outcome;
+    dNote.hidden = !D.note; if(D.note) dNote.innerHTML = '<b>Good to know</b>'+D.note;
+    const nxt = new Set();
+    PATHS.forEach(p=>{ const k=p.list.indexOf(b.title); if(k>=0 && p.list[k+1]) nxt.add(p.list[k+1]); });
+    dNext.innerHTML = [...nxt].map(t=>{const j=byTitle(t); if(j<0) return ''; const x=BOOKS[j]; return `<button class="step" data-i="${j}" style="background:${x.c1};color:${x.c2}">${t}</button>`;}).join('') || '<span style="color:var(--mute);font-size:13px">You have reached the end of this path. Pick any topic from the library.</span>';
+  }
+  const BT = BOOKTEXT[b.title];
+  dRead.hidden = !BT; if(BT) dRead.textContent = 'Read this book · '+BT.pages.length+' pages →';
+  if(BT && D) dFacts.innerHTML += `<div><small>Full book</small><b>${BT.pages.length} pages</b></div>`;
+  detail.scrollTop = 0;
+  document.body.classList.add('detail'); detail.classList.add('on');
+}
+function closeDetail(){ document.body.classList.remove('detail'); detail.classList.remove('on'); }
+document.getElementById('back').onclick = closeDetail;
+
+/* ---------- input ---------- */
+const inDetail = ()=>detail.classList.contains('on');
+document.getElementById('prev').onclick = ()=>goTo(Math.round(target)-1);
+document.getElementById('next').onclick = ()=>goTo(Math.round(target)+1);
+addEventListener('keydown',e=>{
+  if(e.key==='Escape') closeDetail();
+  if(inDetail() || /INPUT|TEXTAREA/.test((e.target||{}).tagName) || scrollY>innerHeight*.5) return;
+  if(e.key==='ArrowRight') goTo(Math.round(target)+1);
+  if(e.key==='ArrowLeft')  goTo(Math.round(target)-1);
+  if(e.key==='Enter') openDetail(Math.round(pos));
+});
+let wheelAcc = 0, wheelLock = 0;
+addEventListener('wheel',e=>{
+  if(inDetail() || Math.abs(e.deltaX)<=Math.abs(e.deltaY)) return;   // vertical wheel = normal page scroll
+  const d = e.deltaX;
+  wheelAcc += d;
+  if(Math.abs(wheelAcc)>40 && performance.now()>wheelLock){
+    goTo(Math.round(target)+Math.sign(wheelAcc)); wheelAcc=0; wheelLock=performance.now()+180;
+  }
+},{passive:true});
+let sx=null, moved=false;
+addEventListener('pointerdown',e=>{ if(!e.target.closest('#home')) return; sx=e.clientX; moved=false; });
+addEventListener('pointermove',e=>{
+  if(sx===null||inDetail()) return;
+  const dx = e.clientX-sx;
+  if(Math.abs(dx)>60){ goTo(Math.round(target)-Math.sign(dx)); sx=e.clientX; moved=true; }
+});
+addEventListener('pointerup',()=>{ sx=null; });
+
+/* cursor */
+const cur = document.getElementById('cur');
+let cx=-100, cy=-100, tx=-100, ty=-100;
+addEventListener('pointermove',e=>{ tx=e.clientX; ty=e.clientY;
+  const b = e.target.closest && e.target.closest('.book');
+  cur.classList.toggle('big', !!b && els.indexOf(b)===Math.round(pos) && !inDetail());
+});
+
+
+/* ===== site content (edit here) ===== */
+const LIB = {
+  about: "Narayan Library is a growing collection of technology books for students and developers. Browse by language, framework or tool, follow a learning path from beginner to advanced, and find the right book in seconds.",
+  address: "Add your library address here",
+  hours:   "Add opening hours here",
+  phone:   "Add phone number here",
+  email:   "Add email address here"
+};
+const PATHS = [
+  {name:"Frontend",       dot:"#ff7ab8", list:["HTML","CSS","JavaScript","TypeScript","React","Vue","Angular","Tailwind CSS"]},
+  {name:"Backend",        dot:"#ffb36b", list:["Python","Java","Spring Boot","Spring Security","Node.js","PHP","Go","REST APIs"]},
+  {name:"DevOps & Cloud", dot:"#7cf0c9", list:["Linux","Git","Docker","Kubernetes","AWS"]},
+  {name:"Data & Security",dot:"#7aa2ff", list:["MySQL","Redis","Cyber Security"]}
+];
+const GRADS = [["#ff5fa2","#ff9a62"],["#6a5cff","#38c6ff"],["#19c99a","#7be26b"],["#ff8a3d","#ffd24a"],["#b44cff","#ff5fa2"],["#2f7bff","#7a5cff"],["#00b4a6","#2f7bff"],["#ff5252","#ff8a3d"],["#7a5cff","#ff5fa2"]];
+const byTitle = t => BOOKS.findIndex(b=>b.title===t);
+const $ = id => document.getElementById(id);
+const cats = [...new Set(BOOKS.map(b=>b.genre))];
+
+/* stats */
+const years = Math.max(...BOOKS.map(b=>b.year)) - Math.min(...BOOKS.map(b=>b.year));
+$('statGrid').innerHTML = [
+  [BOOKS.length,'Books on the shelf'],[cats.length,'Categories'],
+  [BOOKS.filter(b=>b.genre==='Language').length,'Languages'],[years,'Years of tech covered']
+].map(([n,l])=>`<div class="stat"><b data-n="${n}">0</b><span>${l}</span></div>`).join('');
+
+/* categories */
+$('catGrid').innerHTML = cats.map((c,i)=>{
+  const list = BOOKS.filter(b=>b.genre===c), g = GRADS[i%GRADS.length];
+  return `<button class="cat rv" data-cat="${c}" style="background:linear-gradient(135deg,${g[0]},${g[1]});--g1:${g[0]}">
+    <small>${list.length} ${list.length>1?'books':'book'}</small><div><h3>${c}</h3><p>${list.slice(0,3).map(b=>b.title).join(' · ')}${list.length>3?' …':''}</p></div></button>`;
+}).join('');
+
+/* library grid */
+let fq = '', fc = 'All';
+$('chips').innerHTML = ['All',...cats].map(c=>`<button class="chip${c==='All'?' on':''}" data-chip="${c}">${c}</button>`).join('');
+function renderGrid(){
+  const q = fq.trim().toLowerCase();
+  const items = BOOKS.map((b,i)=>({b,i})).filter(({b})=>(fc==='All'||b.genre===fc)&&(!q||(b.title+' '+b.genre+' '+b.author+' '+b.desc).toLowerCase().includes(q)));
+  $('grid').innerHTML = items.map(({b,i})=>`<button class="card rv in" data-i="${i}" style="--glow:${b.c2==='#ffffff'?b.c1:b.c2}"><div class="cv">${coverSVG(b)}</div><h4>${b.title}</h4><span>${b.genre} · ${b.year}${BOOKTEXT[b.title]?' · '+BOOKTEXT[b.title].pages.length+' pages':''}</span></button>`).join('');
+  $('empty').hidden = items.length>0;
+}
+renderGrid();
+$('q').addEventListener('input',e=>{fq=e.target.value;renderGrid();});
+$('chips').addEventListener('click',e=>{
+  const c = e.target.closest('[data-chip]'); if(!c) return;
+  fc = c.dataset.chip; document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===c)); renderGrid();
+});
+$('grid').addEventListener('click',e=>{ const c=e.target.closest('.card'); if(c) openDetail(+c.dataset.i); });
+$('grid').addEventListener('pointermove',e=>{
+  const cv = e.target.closest('.card') && e.target.closest('.card').querySelector('.cv'); if(!cv) return;
+  const r = cv.getBoundingClientRect(), x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5;
+  cv.style.transform = `rotateY(${x*14}deg) rotateX(${-y*14}deg) translateY(-6px)`;
+});
+$('grid').addEventListener('pointerout',e=>{ const c=e.target.closest('.card'); if(c) c.querySelector('.cv').style.transform=''; });
+$('catGrid').addEventListener('click',e=>{
+  const c=e.target.closest('[data-cat]'); if(!c) return;
+  fc=c.dataset.cat; fq=''; $('q').value='';
+  document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x.dataset.chip===fc)); renderGrid();
+  $('library').scrollIntoView({behavior:'smooth'});
+});
+
+/* paths */
+$('pathList').innerHTML = PATHS.map(p=>`<div class="path rv"><h3><i style="background:${p.dot};box-shadow:0 0 12px ${p.dot}"></i>${p.name}</h3><div class="steps">${
+  p.list.map(t=>{const i=byTitle(t); if(i<0) return ''; const b=BOOKS[i]; return `<button class="step" data-i="${i}" style="background:${b.c1};color:${b.c2}">${t}</button>`;}).filter(Boolean).join('<span class="ar">→</span>')
+}</div></div>`).join('');
+$('dNext').addEventListener('click',e=>{ const c=e.target.closest('.step'); if(c) openDetail(+c.dataset.i); });
+$('pathList').addEventListener('click',e=>{ const c=e.target.closest('.step'); if(c) openDetail(+c.dataset.i); });
+
+/* about + contact */
+$('aboutText').textContent = LIB.about;
+const ph = v => /^Add /.test(v);
+$('cGrid').innerHTML = [['Address',LIB.address],['Opening hours',LIB.hours],['Phone',LIB.phone],['Email',LIB.email]]
+  .map(([k,v])=>`<div class="cc rv${ph(v)?' ph':''}"><small>${k}</small><p>${v}</p></div>`).join('');
+
+/* nav + header + reveal + counters */
+document.addEventListener('click',e=>{ const a=e.target.closest('[data-go]'); if(a){ e.preventDefault(); if(reader.classList.contains('on')) closeReader(); if(detail.classList.contains('on')) closeDetail(); $(a.dataset.go).scrollIntoView({behavior:'smooth'}); } });
+const hdr = document.querySelector('header');
+addEventListener('scroll',()=>hdr.classList.toggle('sc',scrollY>40),{passive:true});
+const io = new IntersectionObserver(es=>es.forEach(en=>{
+  if(!en.isIntersecting) return; en.target.classList.add('in'); io.unobserve(en.target);
+  en.target.querySelectorAll && en.target.querySelectorAll('[data-n]').forEach(countUp);
+}),{threshold:.12});
+function countUp(el){ const n=+el.dataset.n; let t0=null; const step=t=>{t0=t0||t;const k=Math.min(1,(t-t0)/1100);el.textContent=Math.round(n*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step); }
+document.querySelectorAll('.rv').forEach(el=>io.observe(el));
+
+
+/* ===== book reader ===== */
+const reader = $('reader'), rPage = $('rPage');
+let rBook = null, rTitle = '', rIdx = 0;
+const escH = t => t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const inline = t => escH(t).replace(/`([^`]+)`/g,'<code>$1</code>');
+function openReader(title){
+  rBook = BOOKTEXT[title]; if(!rBook) return; rTitle = title;
+  $('rBook').textContent = title+' — '+rBook.pages.length+' pages';
+  let side = '', last = -1;
+  rBook.pages.forEach((pg,i)=>{
+    if(pg.c!==last){ side += `<h4>${pg.c===0?'Start':'Chapter '+pg.c+' · '+rBook.chapters[pg.c]}</h4>`; last = pg.c; }
+    side += `<button data-p="${i}"><span>${String(i+1).padStart(2,'0')}</span>${escH(pg.t)}</button>`;
+  });
+  $('rSide').innerHTML = side;
+  let start = 0; try{ start = +localStorage.getItem('nl-read-'+title)||0 }catch(e){}
+  reader.classList.add('on'); reader.setAttribute('aria-hidden','false');
+  showPage(start);
+}
+function closeReader(){ reader.classList.remove('on','side'); reader.setAttribute('aria-hidden','true'); }
+function showPage(i){
+  const n = rBook.pages.length; rIdx = Math.max(0,Math.min(n-1,i)); const pg = rBook.pages[rIdx];
+  const paras = pg.x.split(/\n\s*\n/).map(t=>`<p>${inline(t.trim())}</p>`);
+  const code = pg.k ? `<pre><code>${escH(pg.k)}</code></pre>` : '';
+  const tip = pg.p ? `<div class="tip"><b>Tip</b>${inline(pg.p)}</div>` : '';
+  // text first, then code, then tip (single-paragraph pages put code after the text)
+  rPage.innerHTML = `<div class="pn">${rIdx+1}</div><div class="lab">${pg.c===0?'Introduction':'Chapter '+pg.c+' · '+escH(rBook.chapters[pg.c])}</div><h2>${escH(pg.t)}</h2>${paras.join('')}${code}${tip}`;
+  rPage.classList.remove('turn'); void rPage.offsetWidth; rPage.classList.add('turn');
+  $('rMain').scrollTop = 0;
+  $('rNum').textContent = (rIdx+1)+' / '+n;
+  $('rFill').style.width = ((rIdx+1)/n*100)+'%';
+  $('rPrev').disabled = rIdx===0; $('rNext').disabled = rIdx===n-1;
+  document.querySelectorAll('#rSide button').forEach(b=>b.classList.toggle('on',+b.dataset.p===rIdx));
+  const act = document.querySelector('#rSide button.on'); act && act.scrollIntoView({block:'nearest'});
+  try{ localStorage.setItem('nl-read-'+rTitle,rIdx) }catch(e){}
+}
+$('rClose').onclick = closeReader;
+$('rToc').onclick = ()=>reader.classList.toggle('side');
+$('rPrev').onclick = ()=>showPage(rIdx-1);
+$('rNext').onclick = ()=>showPage(rIdx+1);
+$('rSide').addEventListener('click',e=>{ const b=e.target.closest('[data-p]'); if(b){ showPage(+b.dataset.p); reader.classList.remove('side'); } });
+$('dRead').onclick = ()=>openReader(BOOKS[current].title);
+addEventListener('keydown',e=>{
+  if(!reader.classList.contains('on')) return;
+  e.stopImmediatePropagation();
+  if(e.key==='Escape') closeReader();
+  if(e.key==='ArrowRight'||e.key==='PageDown') showPage(rIdx+1);
+  if(e.key==='ArrowLeft'||e.key==='PageUp') showPage(rIdx-1);
+},true);
+
+
+/* brand click = go home without reloading the page */
+function goHome(e){
+  e && e.preventDefault();
+  if(reader.classList.contains('on')) closeReader();
+  if(detail.classList.contains('on')) closeDetail();
+  fc='All'; fq=''; $('q').value='';
+  document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x.dataset.chip==='All')); renderGrid();
+  target = Math.floor(N/2) - 4;
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+$('brand').addEventListener('click',goHome);
+$('brand2').addEventListener('click',goHome);
+
+/* loop */
+function tick(){
+  pos += (target-pos)*.09;
+  if(Math.abs(target-pos)<.0005) pos = target;
+  cx += (tx-cx)*.25; cy += (ty-cy)*.25;
+  cur.style.transform = `translate(${cx}px,${cy}px)`;
+  layout(); updateCaption();
+  requestAnimationFrame(tick);
+}
+
+/* theme toggle (cinematic) */
+const themeBtn = document.getElementById('theme'), flash = document.getElementById('flash');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function setTheme(dark){
+  document.body.classList.toggle('dark',dark);
+  themeBtn.setAttribute('aria-pressed',dark);
+  try{localStorage.setItem('nl-theme',dark?'dark':'light')}catch(e){}
+}
+function cinematicTheme(){
+  const toDark = !document.body.classList.contains('dark');
+  const r0 = themeBtn.getBoundingClientRect(), x = r0.left+r0.width/2, y = r0.top+r0.height/2;
+  const R = Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+  if(reduce){ setTheme(toDark); return; }
+  // glow flash from the button
+  flash.style.left=x+'px'; flash.style.top=y+'px';
+  flash.style.background = toDark ? 'radial-gradient(circle,#fff 0%,#9a8cff 35%,transparent 70%)' : 'radial-gradient(circle,#fff 0%,#ffcf6b 35%,transparent 70%)';
+  flash.animate([{opacity:.95,transform:'scale(1)'},{opacity:.7,transform:'scale(14)',offset:.45},{opacity:0,transform:'scale(40)'}],{duration:1300,easing:'cubic-bezier(.2,.7,.2,1)'});
+  const grow = (el,opts)=>el.animate({clipPath:[`circle(0px at ${x}px ${y}px)`,`circle(${R}px at ${x}px ${y}px)`]},{duration:1300,easing:'cubic-bezier(.65,0,.15,1)',...opts});
+  if(document.startViewTransition){
+    const t = document.startViewTransition(()=>setTheme(toDark));
+    t.ready.then(()=>grow(document.documentElement,{pseudoElement:'::view-transition-new(root)'})).catch(()=>{});
+  }else{
+    const ov=document.createElement('div');
+    ov.style.cssText='position:fixed;inset:0;z-index:150;pointer-events:none;background:'+(toDark?'#090912':'#e9e5f0');
+    document.body.appendChild(ov);
+    grow(ov).onfinish=()=>{ setTheme(toDark); ov.animate({opacity:[1,0]},{duration:400}).onfinish=()=>ov.remove(); };
+  }
+}
+themeBtn.addEventListener('click',cinematicTheme);
+let saved=null; try{saved=localStorage.getItem('nl-theme')}catch(e){}
+setTheme(saved!=='light');
+addEventListener('resize',fit); fit();
+target = pos = Math.floor(N/2) - 4;   // start somewhere in the middle
+updateCaption();
+tick();
+</script>
+</body>
+</html>
