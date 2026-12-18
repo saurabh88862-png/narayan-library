@@ -93,7 +93,7 @@
   #detail .big{width:clamp(200px,24vw,340px);aspect-ratio:250/360;transform:translateX(40px) rotateY(-14deg);transition:transform 1s cubic-bezier(.2,.8,.2,1);box-shadow:0 40px 60px -25px rgba(30,25,60,.55);border-radius:4px;overflow:hidden}
   #detail.on .big{transform:none}
   #detail .big svg{width:100%;height:100%;display:block}
-  #back{position:absolute;top:64px;left:8vw;font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:500}
+  #back{position:absolute;top:96px;left:8vw;font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:500}
   #back:hover{color:var(--blue)}
   body.detail #shelf,body.detail #caption,body.detail #timeline,body.detail .ghost{opacity:0;pointer-events:none}
   body.detail #shelf{transform:scale(.92)}
@@ -237,9 +237,9 @@
   @media (prefers-reduced-motion:reduce){.stars{animation:none}}
 
   /* detail: full book contents */
-  #detail{align-items:flex-start;overflow-y:auto;padding-top:120px;padding-bottom:90px}
+  #detail{align-items:flex-start;overflow-y:auto;padding-top:150px;padding-bottom:90px}
   #detail .info{max-width:600px;width:100%}
-  #detail .big{position:sticky;top:110px;flex:none}
+  #detail .big{position:sticky;top:130px;flex:none}
   .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:30px}
   .facts div{background:var(--card);border:1px solid var(--cardb);border-radius:14px;padding:14px 16px}
   .facts small{display:block;font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
@@ -254,7 +254,7 @@
   body:not(.dark) ol.chap li::before{background:none;color:var(--blue);-webkit-text-fill-color:var(--blue)}
   .outc{font-family:'Libre Baskerville',serif;font-size:15px;line-height:1.75;color:var(--text)}
   @media (max-width:700px){
-    #detail{flex-direction:column;align-items:stretch;gap:28px;padding-top:110px}
+    #detail{flex-direction:column;align-items:stretch;gap:28px;padding-top:140px}
     #detail .big{order:-1}
     #detail .big{position:static;margin:0 auto}
     .facts{grid-template-columns:1fr}
